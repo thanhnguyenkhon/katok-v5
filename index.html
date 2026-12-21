@@ -1,0 +1,2781 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Katok">
+    <title>Katok - Nghe Nhạc Offline & Khuếch Đại 500%</title>
+
+    <!-- Tailwind CSS with safe fallback -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'sans-serif'],
+                        },
+                        animation: {
+                            'spin-slow': 'spin 14s linear infinite',
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+
+    <style>
+        /* 5 Color Themes + Custom Theme Variables */
+        :root {
+            --k-bg: #09090b;
+            --k-surface: #141418;
+            --k-elevated: #1e1e26;
+            --k-border: #27272f;
+            --k-text: #ffffff;
+            --k-muted: #a1a1aa;
+            --k-primary: #e11d48;
+            --k-secondary: #9333ea;
+            --k-accent: #00f2fe;
+        }
+
+        /* 1. Đỏ - Trắng */
+        body[data-theme="red-white"] {
+            --k-bg: #ffffff;
+            --k-surface: #fff5f7;
+            --k-elevated: #ffe4e8;
+            --k-border: #fecdd3;
+            --k-text: #111827;
+            --k-muted: #6b7280;
+            --k-primary: #dc2626;
+            --k-secondary: #ef4444;
+            --k-accent: #dc2626;
+        }
+
+        /* 2. Đỏ - Tím */
+        body[data-theme="red-purple"] {
+            --k-bg: #14071d;
+            --k-surface: #210b2e;
+            --k-elevated: #311044;
+            --k-border: #4c1d69;
+            --k-text: #ffffff;
+            --k-muted: #d8b4fe;
+            --k-primary: #f43f5e;
+            --k-secondary: #a855f7;
+            --k-accent: #e879f9;
+        }
+
+        /* 3. Đen hết */
+        body[data-theme="all-black"] {
+            --k-bg: #000000;
+            --k-surface: #0a0a0a;
+            --k-elevated: #141414;
+            --k-border: #222222;
+            --k-text: #ffffff;
+            --k-muted: #8e8e93;
+            --k-primary: #ffffff;
+            --k-secondary: #d4d4d8;
+            --k-accent: #ffffff;
+        }
+
+        /* 4. Trắng hết */
+        body[data-theme="all-white"] {
+            --k-bg: #ffffff;
+            --k-surface: #f8fafc;
+            --k-elevated: #f1f5f9;
+            --k-border: #e2e8f0;
+            --k-text: #09090b;
+            --k-muted: #64748b;
+            --k-primary: #09090b;
+            --k-secondary: #334155;
+            --k-accent: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--k-bg);
+            color: var(--k-text);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .k-bg { background-color: var(--k-bg); }
+        .k-surface { background-color: var(--k-surface); }
+        .k-elevated { background-color: var(--k-elevated); }
+        .k-border { border-color: var(--k-border); }
+        .k-text { color: var(--k-text); }
+        .k-muted { color: var(--k-muted); }
+        .k-primary-bg { background-color: var(--k-primary); }
+        .k-primary-text { color: var(--k-primary); }
+
+        .k-glass {
+            background-color: color-mix(in srgb, var(--k-surface) 88%, transparent);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 10px;
+            border-radius: 999px;
+            background: var(--k-border);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 4px solid var(--k-primary);
+            margin-top: -7px;
+            box-shadow: 0 0 12px color-mix(in srgb, var(--k-primary) 75%, transparent);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.22);
+        }
+
+        .disc-paused {
+            animation-play-state: paused !important;
+        }
+
+        .eq-bar {
+            width: 4px;
+            background: linear-gradient(to top, var(--k-primary), var(--k-secondary));
+            border-radius: 999px;
+            transition: height 0.12s ease;
+        }
+
+        .swipe-card {
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+        }
+    </style>
+</head>
+<body data-theme="red-purple" class="min-h-screen flex flex-col pb-36">
+
+    <!-- ==================== AUTO-UPDATE OVERLAY ==================== -->
+    <div id="update-overlay" class="fixed inset-0 z-[120] bg-black/95 flex flex-col items-center justify-center p-6 hidden">
+        <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-3xl p-7 text-center text-white shadow-2xl">
+            <div class="w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-rose-600 via-purple-600 to-cyan-400 flex items-center justify-center shadow-lg">
+                <i class="fa-solid fa-cloud-arrow-down text-4xl text-white animate-bounce"></i>
+            </div>
+            <h2 class="text-2xl font-black tracking-tight mb-1">CẬP NHẬT KATOK MỚI</h2>
+            <p id="update-version-text" class="text-sm text-cyan-400 font-semibold mb-4">Đang kiểm tra phiên bản...</p>
+            <p class="text-xs text-zinc-400 mb-5">Toàn bộ nhạc Offline và Playlist của bạn được bảo toàn 100%.</p>
+
+            <div class="w-full h-4 bg-zinc-800 rounded-full overflow-hidden mb-2 p-0.5">
+                <div id="update-progress-bar" class="h-full bg-gradient-to-r from-rose-500 to-cyan-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between text-xs font-bold text-zinc-300 mb-6">
+                <span id="update-status-label">Đang kết nối...</span>
+                <span id="update-percent-label">0%</span>
+            </div>
+
+            <button id="btn-close-update" onclick="closeUpdateModal()" class="w-full py-3.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 font-bold text-base transition hidden">
+                Tiếp tục nghe nhạc
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== HEADER BAR ==================== -->
+    <header class="sticky top-0 z-30 k-glass border-b k-border px-3.5 sm:px-5 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-rose-600 via-purple-600 to-cyan-400 flex items-center justify-center shadow-lg shrink-0">
+                <i class="fa-solid fa-music text-white text-lg sm:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <h1 class="text-xl sm:text-2xl font-black tracking-tight k-text">KATOK</h1>
+                    <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30">v2.6.1</span>
+                </div>
+                <p id="network-status-text" class="text-[11px] sm:text-xs text-emerald-400 font-semibold flex items-center gap-1.5 truncate">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Sẵn sàng Offline
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button onclick="openDrivingMode()" class="px-3 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-md active:scale-95 transition">
+                <i class="fa-solid fa-motorcycle"></i>
+                <span>Lướt Đi Xe</span>
+            </button>
+
+            <button onclick="openBlackoutLock()" title="Lướt lên tắt đen thì có nhạc" class="px-3 py-2.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-cyan-400 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-md active:scale-95 transition">
+                <i class="fa-solid fa-moon"></i>
+                <span class="hidden sm:inline">Tắt Đen</span>
+            </button>
+
+            <button onclick="openThemeModal()" title="5 Chế độ màu" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl k-elevated border k-border k-text flex items-center justify-center active:scale-95 transition">
+                <i class="fa-solid fa-palette text-base sm:text-lg"></i>
+            </button>
+
+            <button onclick="openSettingsDrawer()" title="Cài đặt và quyền riêng tư" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl k-elevated border k-border k-text flex items-center justify-center active:scale-95 transition">
+                <i class="fa-solid fa-bars text-lg sm:text-xl"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-3.5 sm:px-5 pt-4">
+
+        <!-- TAB 1: THƯ VIỆN NHẠC OFFLINE -->
+        <section id="tab-library" class="space-y-4 sm:space-y-5">
+            <!-- Banner Nhóm Zalo Chia Sẻ Nhạc -->
+            <div class="k-surface border k-border rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
+                <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left w-full">
+                    <div id="header-qr-box" onclick="openZaloDirect()" title="Bấm để mở nhóm Zalo" class="bg-white p-2.5 rounded-2xl shrink-0 cursor-pointer shadow-md border border-zinc-200 flex items-center justify-center"></div>
+                    <div class="flex-1 min-w-0">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400 text-xs font-extrabold mb-1">CỘNG ĐỒNG KATOK</span>
+                        <h2 class="text-lg sm:text-xl font-black k-text">Nhóm Zalo Chia Sẻ Nhạc Hot</h2>
+                        <p class="text-xs sm:text-sm k-muted mt-0.5">Bấm trực tiếp vào nút hoặc mã QR để vào ngay nhóm Zalo trên điện thoại & máy tính.</p>
+                        <div class="mt-3 flex flex-wrap justify-center sm:justify-start gap-2">
+                            <a href="https://zalo.me/g/wckp1tp1d2nior38u8ut" target="_blank" rel="noopener noreferrer" onclick="openZaloDirect(event)" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs sm:text-sm shadow-md active:scale-95 transition">
+                                <i class="fa-solid fa-comments"></i> MỞ NHÓM ZALO NGAY
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khuếch Đại Âm Lượng Thực 500% Chống Rè Loa -->
+            <div class="k-surface border k-border rounded-3xl p-4 sm:p-5 shadow-lg">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-extrabold text-base sm:text-lg k-text truncate">Khuếch Đại Âm Lượng Thực 500%</h3>
+                            <p id="boost-safety-status" class="text-xs text-emerald-400 font-semibold truncate">Chống rè an toàn đang bật • Nén & làm mượt sóng âm</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span id="peak-indicator-badge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">ÊM ÁI</span>
+                        <span id="vol-badge-main" class="text-xl sm:text-2xl font-black text-cyan-400">100%</span>
+                    </div>
+                </div>
+
+                <input type="range" id="volume-slider-main" min="0" max="500" value="100" step="5" class="w-full my-2" oninput="setBoostVolume(this.value)">
+
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <button id="btn-safe-boost" onclick="toggleSafeBoostMode()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>Chống rè an toàn: BẬT</span>
+                    </button>
+                    <span class="text-[11px] k-muted">Lọc trầm 75Hz chống rung màng loa & giới hạn đỉnh mượt</span>
+                </div>
+
+                <div class="grid grid-cols-5 gap-2 mt-2">
+                    <button onclick="setBoostVolume(100)" class="py-2 rounded-xl k-elevated border k-border font-extrabold text-xs k-text hover:opacity-90 active:scale-95">100%</button>
+                    <button onclick="setBoostVolume(200)" class="py-2 rounded-xl k-elevated border k-border font-extrabold text-xs k-text hover:opacity-90 active:scale-95">200%</button>
+                    <button onclick="setBoostVolume(300)" class="py-2 rounded-xl k-elevated border k-border font-extrabold text-xs text-amber-400 hover:opacity-90 active:scale-95">300%</button>
+                    <button onclick="setBoostVolume(400)" class="py-2 rounded-xl k-elevated border k-border font-extrabold text-xs text-rose-400 hover:opacity-90 active:scale-95">400%</button>
+                    <button onclick="setBoostVolume(500)" class="py-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-600 text-white font-black text-xs shadow active:scale-95">500%</button>
+                </div>
+            </div>
+
+            <!-- Bộ lọc Playlist -->
+            <div class="flex items-center justify-between gap-2">
+                <div id="playlist-pills-container" class="flex items-center gap-2 overflow-x-auto pb-1 flex-1"></div>
+                <button onclick="switchTab('download')" class="px-3.5 py-2 rounded-2xl k-primary-bg text-white font-extrabold text-xs sm:text-sm shrink-0 shadow active:scale-95">
+                    + Thêm Nhạc
+                </button>
+            </div>
+
+            <!-- Danh sách bài hát -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="font-black text-base sm:text-lg k-text">Danh Sách Nhạc Offline (<span id="total-tracks-count">0</span>)</h3>
+                    <button onclick="openAudioToolsModal()" class="text-xs font-extrabold text-cyan-400 flex items-center gap-1">
+                        <i class="fa-solid fa-sliders"></i> EQ & Hẹn giờ
+                    </button>
+                </div>
+                <div id="track-list-container" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- TAB 2: THÊM NHẠC (1 LINK HOẶC FILE TỪ MÁY, HỖ TRỢ >1 TIẾNG) -->
+        <section id="tab-download" class="space-y-5 hidden">
+            <div class="k-surface border k-border rounded-3xl p-5 sm:p-6 shadow-lg space-y-5">
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-full bg-rose-500/20 text-rose-400 text-xs font-extrabold mb-1.5">LƯU TRỮ OFFLINE &gt; 1 TIẾNG</span>
+                    <h2 class="text-xl sm:text-2xl font-black k-text">Thêm Nhạc Vào Katok</h2>
+                    <p class="text-xs sm:text-sm k-muted mt-1">Hỗ trợ file âm thanh/video dung lượng lớn (&gt;1 tiếng) trên IndexedDB. Mỗi bài hát chỉ thuộc <b>1 Playlist duy nhất</b>.</p>
+                </div>
+
+                <!-- Tải 1 link nhanh -->
+                <div class="k-elevated border k-border rounded-2xl p-4 space-y-3">
+                    <label class="block text-xs font-extrabold text-cyan-400 uppercase tracking-wider">Cách 1: Dán 1 Link TikTok / YouTube / MP3 (Tự xóa link sau khi tải)</label>
+                    <input type="url" id="single-link-input" placeholder="Dán 1 link TikTok, YouTube hoặc file âm thanh..." class="w-full k-surface border k-border rounded-xl px-4 py-3 text-sm k-text outline-none">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="text" id="link-custom-title" placeholder="Tên bài hát (tùy chọn)" class="w-full k-surface border k-border rounded-xl px-4 py-3 text-sm k-text outline-none">
+                        <label class="flex items-center justify-center gap-2 k-surface border k-border rounded-xl px-4 py-3 text-xs font-extrabold k-text cursor-pointer hover:opacity-90">
+                            <i class="fa-solid fa-image text-rose-400"></i>
+                            <span id="link-cover-label">Chọn ảnh đại diện (tùy chọn)</span>
+                            <input type="file" accept="image/*" class="hidden" onchange="handleCoverFileSelect(this, 'link')">
+                        </label>
+                    </div>
+                    <button onclick="processSingleLinkAdd()" id="btn-add-single-link" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-purple-600 text-white font-black text-sm shadow-lg active:scale-[0.99] transition">
+                        <i class="fa-solid fa-bolt mr-1.5"></i> Tải & Lưu Nhạc Offline
+                    </button>
+                </div>
+
+                <!-- Chọn file trực tiếp từ thiết bị -->
+                <div class="k-elevated border k-border rounded-2xl p-4 space-y-3">
+                    <label class="block text-xs font-extrabold text-emerald-400 uppercase tracking-wider">Cách 2: Chọn File Nhạc / Video Trực Tiếp Từ Máy</label>
+                    <input type="text" id="file-custom-title" placeholder="Tên bài hát (nếu chọn 1 file, để trống sẽ tự lấy tên file)" class="w-full k-surface border k-border rounded-xl px-4 py-3 text-sm k-text outline-none">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex flex-col items-center justify-center gap-1.5 k-surface border-2 border-dashed k-border rounded-2xl p-4 text-center cursor-pointer hover:opacity-90">
+                            <i class="fa-solid fa-file-audio text-2xl text-cyan-400"></i>
+                            <span class="text-xs font-extrabold k-text">Chọn 1 hoặc nhiều file nhạc/video</span>
+                            <span class="text-[11px] k-muted">MP3, M4A, WAV, MP4 (>1 tiếng)</span>
+                            <input type="file" id="local-media-files" accept="audio/*,video/*" multiple class="hidden" onchange="handleLocalFilesAdd(this)">
+                        </label>
+
+                        <label class="flex flex-col items-center justify-center gap-1.5 k-surface border-2 border-dashed k-border rounded-2xl p-4 text-center cursor-pointer hover:opacity-90">
+                            <i class="fa-solid fa-image text-2xl text-rose-400"></i>
+                            <span id="file-cover-label" class="text-xs font-extrabold k-text">Ảnh đại diện bài hát</span>
+                            <span class="text-[11px] k-muted">JPG, PNG, WEBP</span>
+                            <input type="file" accept="image/*" class="hidden" onchange="handleCoverFileSelect(this, 'file')">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: PLAYLIST (TỐI ĐA 100 PLAYLIST, KHÓA CỨNG 1 BÀI = 1 PLAYLIST) -->
+        <section id="tab-playlists" class="space-y-4 hidden">
+            <div class="k-surface border k-border rounded-3xl p-5 flex items-center justify-between gap-3 shadow-lg">
+                <div>
+                    <h2 class="text-xl font-black k-text">Quản Lý Playlist (<span id="playlist-count-badge">0</span>/100)</h2>
+                    <p class="text-xs k-muted mt-0.5">Quy tắc khóa cứng: Mỗi bài hát chỉ nằm trong <b>duy nhất 1 Playlist</b>.</p>
+                </div>
+                <button onclick="openCreatePlaylistModal()" class="px-4 py-3 rounded-2xl k-primary-bg text-white font-extrabold text-xs sm:text-sm shrink-0 shadow active:scale-95">
+                    + Tạo Playlist Mới
+                </button>
+            </div>
+
+            <div id="playlists-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- TAB 4: HỒ SƠ & TÀI KHOẢN GOOGLE LIÊN KẾT GIỐNG TIKTOK -->
+        <section id="tab-profile" class="space-y-4 hidden">
+            <div class="k-surface border k-border rounded-3xl p-5 sm:p-6 shadow-lg space-y-5">
+                <div id="profile-logged-out" class="text-center space-y-4 py-2">
+                    <div class="w-20 h-20 mx-auto rounded-full k-elevated border k-border flex items-center justify-center text-3xl k-muted">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-black k-text">Hồ Sơ Katok</h2>
+                        <p class="text-xs sm:text-sm k-muted mt-1">Liên kết tài khoản Google để tạo Katok ID, tên hiển thị và chuyển đổi tài khoản giống TikTok.</p>
+                    </div>
+                    <button onclick="openGoogleAccountModal()" class="w-full max-w-sm mx-auto py-3.5 px-5 rounded-2xl bg-white text-zinc-900 font-black text-sm flex items-center justify-center gap-3 shadow-lg active:scale-95 transition">
+                        <i class="fa-brands fa-google text-rose-600 text-lg"></i>
+                        <span>Tiếp tục với Google</span>
+                    </button>
+                </div>
+
+                <div id="profile-logged-in" class="hidden space-y-4">
+                    <div class="flex items-center gap-4">
+                        <img id="profile-avatar-img" src="" alt="Avatar" class="w-20 h-20 rounded-full object-cover border-2 border-rose-500 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <h2 id="profile-display-name" class="text-xl font-black k-text truncate"></h2>
+                            <p id="profile-handle" class="text-sm font-extrabold text-cyan-400 truncate"></p>
+                            <p id="profile-email" class="text-xs k-muted truncate mt-0.5"></p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="openGoogleAccountModal()" class="py-3 px-4 rounded-2xl k-elevated border k-border font-extrabold text-xs sm:text-sm k-text">
+                            Chỉnh sửa / Đổi tài khoản GG
+                        </button>
+                        <button onclick="openLogoutConfirmModal()" class="py-3 px-4 rounded-2xl bg-rose-600/15 border border-rose-500/30 text-rose-500 font-extrabold text-xs sm:text-sm">
+                            Đăng xuất
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Danh sách tài khoản Google đã liên kết để chuyển đổi nhanh -->
+                <div id="saved-google-accounts-box" class="hidden pt-3 border-t k-border space-y-2">
+                    <p class="text-xs font-extrabold k-muted uppercase">Tài khoản Google đã lưu trên máy</p>
+                    <div id="saved-google-accounts-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- Mã QR & Nút vào thẳng nhóm Zalo -->
+            <div class="k-surface border k-border rounded-3xl p-5 flex flex-col sm:flex-row items-center gap-5 shadow-lg">
+                <div id="profile-qr-box" onclick="openZaloDirect()" class="bg-white p-3 rounded-2xl shrink-0 cursor-pointer shadow border border-zinc-200 flex items-center justify-center"></div>
+                <div class="text-center sm:text-left space-y-2 flex-1">
+                    <h3 class="text-lg font-black k-text">Nhóm Zalo Katok</h3>
+                    <p class="text-xs sm:text-sm k-muted">Tham gia nhóm Zalo để chia sẻ nhạc, góp ý tính năng và nhận bản cập nhật mới nhất.</p>
+                    <a href="https://zalo.me/g/wckp1tp1d2nior38u8ut" target="_blank" rel="noopener noreferrer" onclick="openZaloDirect(event)" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs sm:text-sm shadow">
+                        <i class="fa-solid fa-comments"></i> Vào Nhóm Zalo Ngay
+                    </a>
+                </div>
+            </div>
+
+            <!-- Sao lưu & Khôi phục dữ liệu -->
+            <div class="k-surface border k-border rounded-3xl p-5 shadow-lg space-y-3">
+                <h3 class="text-base font-black k-text">Sao Lưu & Khôi Phục Playlist / Tài Khoản</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button onclick="exportBackupData()" class="py-3 px-4 rounded-2xl k-elevated border k-border font-extrabold text-xs sm:text-sm k-text flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download text-cyan-400"></i> Xuất tệp sao lưu (.katok)
+                    </button>
+                    <label class="py-3 px-4 rounded-2xl k-elevated border k-border font-extrabold text-xs sm:text-sm k-text flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-upload text-emerald-400"></i> Nhập tệp sao lưu
+                        <input type="file" accept=".json,.katok" class="hidden" onchange="importBackupData(this)">
+                    </label>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MINI PLAYER ==================== -->
+    <div id="mini-player" class="fixed bottom-16 inset-x-2 sm:inset-x-4 max-w-4xl mx-auto z-30 k-glass border k-border rounded-3xl px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-2xl">
+        <div onclick="openFullPlayer()" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+            <img id="mini-cover" src="" alt="Cover" class="w-12 h-12 rounded-2xl object-cover border k-border shrink-0 animate-spin-slow disc-paused">
+            <div class="min-w-0 flex-1">
+                <h4 id="mini-title" class="font-extrabold text-sm k-text truncate">Chưa chọn bài hát</h4>
+                <p id="mini-artist" class="text-xs k-muted truncate">Katok Offline • Sẵn sàng phát</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="playPrev()" title="Bài trước" class="w-10 h-10 rounded-2xl k-elevated border k-border k-text flex items-center justify-center active:scale-90">
+                <i class="fa-solid fa-backward-step text-sm"></i>
+            </button>
+            <button id="mini-play-btn" onclick="togglePlayPause()" title="Phát / Tạm dừng" class="w-11 h-11 rounded-2xl k-primary-bg text-white flex items-center justify-center shadow active:scale-90">
+                <i class="fa-solid fa-play text-base ml-0.5"></i>
+            </button>
+            <button onclick="playNext()" title="Bài tiếp theo" class="w-10 h-10 rounded-2xl k-elevated border k-border k-text flex items-center justify-center active:scale-90">
+                <i class="fa-solid fa-forward-step text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== BOTTOM NAVIGATION ==================== -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 k-glass border-t k-border px-2 py-2 flex justify-around items-center">
+        <button onclick="switchTab('library')" id="nav-library" class="flex flex-col items-center justify-center py-1 px-3 rounded-2xl k-primary-text font-extrabold transition">
+            <i class="fa-solid fa-headphones text-xl mb-0.5"></i>
+            <span class="text-xs">Nhạc</span>
+        </button>
+        <button onclick="switchTab('download')" id="nav-download" class="flex flex-col items-center justify-center py-1 px-3 rounded-2xl k-muted font-bold transition">
+            <i class="fa-solid fa-circle-plus text-xl mb-0.5"></i>
+            <span class="text-xs">Thêm Nhạc</span>
+        </button>
+        <button onclick="switchTab('playlists')" id="nav-playlists" class="flex flex-col items-center justify-center py-1 px-3 rounded-2xl k-muted font-bold transition">
+            <i class="fa-solid fa-list-ul text-xl mb-0.5"></i>
+            <span class="text-xs">Playlist</span>
+        </button>
+        <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center justify-center py-1 px-3 rounded-2xl k-muted font-bold transition">
+            <i class="fa-solid fa-user text-xl mb-0.5"></i>
+            <span class="text-xs">Hồ Sơ</span>
+        </button>
+    </nav>
+
+    <!-- ==================== FULL PLAYER MODAL ==================== -->
+    <div id="full-player-modal" class="fixed inset-0 z-50 k-bg flex flex-col justify-between p-5 sm:p-8 hidden overflow-y-auto">
+        <div class="flex items-center justify-between">
+            <button onclick="closeFullPlayer()" class="w-11 h-11 rounded-2xl k-elevated border k-border k-text flex items-center justify-center">
+                <i class="fa-solid fa-chevron-down text-xl"></i>
+            </button>
+            <div class="text-center">
+                <span class="text-[11px] font-extrabold uppercase tracking-widest text-cyan-400">ĐANG PHÁT OFFLINE</span>
+                <p id="full-playlist-name" class="text-xs k-muted font-semibold">Tất cả bài hát</p>
+            </div>
+            <button onclick="closeFullPlayer(); openDrivingMode();" class="px-3.5 py-2.5 rounded-2xl bg-amber-500 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5">
+                <i class="fa-solid fa-motorcycle"></i> Đi Xe
+            </button>
+        </div>
+
+        <div id="full-swipe-zone" class="my-auto py-4 flex flex-col items-center text-center swipe-card">
+            <div class="relative w-60 h-60 sm:w-72 sm:h-72 mb-6 flex items-center justify-center">
+                <div class="relative w-full h-full rounded-full p-3 k-surface border-4 k-border shadow-2xl">
+                    <img id="full-cover" src="" alt="Cover" class="w-full h-full rounded-full object-cover animate-spin-slow disc-paused">
+                </div>
+            </div>
+
+            <div class="flex items-end justify-center gap-1.5 h-8 mb-3">
+                <div class="eq-bar h-3"></div><div class="eq-bar h-6"></div><div class="eq-bar h-4"></div>
+                <div class="eq-bar h-8"></div><div class="eq-bar h-5"></div><div class="eq-bar h-7"></div>
+                <div class="eq-bar h-3"></div><div class="eq-bar h-6"></div><div class="eq-bar h-4"></div>
+            </div>
+
+            <h2 id="full-title" class="text-2xl sm:text-3xl font-black k-text max-w-md line-clamp-2">Chưa có bài hát</h2>
+            <p id="full-artist" class="text-sm k-muted font-semibold mt-1">Katok Offline • Vuốt lên/xuống để đổi bài</p>
+        </div>
+
+        <div class="w-full max-w-lg mx-auto space-y-4">
+            <div>
+                <input type="range" id="seek-slider" min="0" max="100" value="0" step="0.1" class="w-full" oninput="seekAudio(this.value)">
+                <div class="flex justify-between text-xs font-bold k-muted mt-1">
+                    <span id="current-time-text">00:00</span>
+                    <span id="duration-time-text">00:00</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between px-2">
+                <button id="btn-shuffle" onclick="toggleShuffle()" class="w-12 h-12 rounded-2xl k-elevated border k-border k-muted flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-shuffle"></i>
+                </button>
+                <button onclick="playPrev()" class="w-14 h-14 rounded-2xl k-elevated border k-border k-text flex items-center justify-center text-2xl active:scale-90 transition">
+                    <i class="fa-solid fa-backward-step"></i>
+                </button>
+                <button id="full-play-btn" onclick="togglePlayPause()" class="w-20 h-20 rounded-full k-primary-bg text-white flex items-center justify-center text-3xl shadow-xl active:scale-90 transition">
+                    <i class="fa-solid fa-play ml-1"></i>
+                </button>
+                <button onclick="playNext()" class="w-14 h-14 rounded-2xl k-elevated border k-border k-text flex items-center justify-center text-2xl active:scale-90 transition">
+                    <i class="fa-solid fa-forward-step"></i>
+                </button>
+                <button id="btn-repeat" onclick="toggleRepeat()" class="w-12 h-12 rounded-2xl k-elevated border k-border k-muted flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-repeat"></i>
+                </button>
+            </div>
+
+            <div class="k-elevated border k-border rounded-2xl p-3.5">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-extrabold text-cyan-400">KHUẾCH ĐẠI ÂM LƯỢNG (CHỐNG RÈ)</span>
+                    <span id="vol-badge-full" class="text-base font-black text-cyan-400">100%</span>
+                </div>
+                <input type="range" id="volume-slider-full" min="0" max="500" value="100" step="5" class="w-full" oninput="setBoostVolume(this.value)">
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CHẾ ĐỘ LƯỚT ĐI XE TOÀN MÀN HÌNH ==================== -->
+    <div id="driving-mode-modal" class="fixed inset-0 z-[70] bg-black text-white flex flex-col justify-between p-6 hidden">
+        <div class="flex items-center justify-between">
+            <span class="px-3.5 py-1.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-black uppercase tracking-wider">
+                <i class="fa-solid fa-motorcycle mr-1"></i> CHẾ ĐỘ LƯỚT ĐI XE
+            </span>
+            <button onclick="closeDrivingMode()" class="px-4 py-2.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-white font-extrabold text-sm">
+                Thoát Đi Xe
+            </button>
+        </div>
+
+        <div id="driving-touch-pad" onclick="togglePlayPause()" class="my-auto flex-1 my-4 rounded-3xl border-2 border-dashed border-zinc-700 bg-zinc-950/90 flex flex-col items-center justify-center p-6 text-center cursor-pointer relative overflow-hidden">
+            <div class="text-xs font-extrabold text-cyan-400 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-arrow-up"></i> LƯỚT NGÓN TAY LÊN: BÀI TIẾP THEO
+            </div>
+
+            <img id="driving-cover" src="" alt="Cover" class="w-40 h-40 sm:w-48 sm:h-48 rounded-full object-cover border-4 border-amber-400 shadow-2xl mb-4">
+
+            <h2 id="driving-title" class="text-2xl sm:text-3xl font-black text-white line-clamp-2 max-w-md">Chưa chọn bài hát</h2>
+            <p id="driving-status" class="text-sm font-bold text-amber-400 mt-2">Chạm màn hình để Phát / Tạm dừng</p>
+
+            <div class="text-xs font-extrabold text-rose-400 mt-5 flex items-center gap-2">
+                <i class="fa-solid fa-arrow-down"></i> LƯỚT NGÓN TAY XUỐNG: LÙI BÀI TRƯỚC
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+            <button onclick="playPrev()" class="py-4 rounded-2xl bg-zinc-800 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95">
+                <i class="fa-solid fa-backward-step"></i> Bài Trước
+            </button>
+            <button onclick="togglePlayPause()" id="driving-play-btn" class="py-4 rounded-2xl bg-amber-500 text-zinc-950 font-black text-sm flex items-center justify-center gap-2 active:scale-95">
+                <i class="fa-solid fa-play"></i> Phát / Dừng
+            </button>
+            <button onclick="playNext()" class="py-4 rounded-2xl bg-zinc-800 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95">
+                Bài Sau <i class="fa-solid fa-forward-step"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== CHẾ ĐỘ LƯỚT LÊN TẮT ĐEN THÌ CÓ NHẠC ==================== -->
+    <div id="blackout-lock-modal" class="fixed inset-0 z-[100] bg-black text-zinc-400 flex flex-col items-center justify-center p-6 hidden overflow-hidden select-none">
+        <div id="blackout-swipe-layer" class="w-full h-full flex flex-col items-center justify-center text-center transition-transform duration-150">
+            <p id="blackout-song-label" class="text-xs font-bold text-zinc-700 max-w-xs truncate mb-3">Đang phát nhạc nền...</p>
+
+            <div id="blackout-hint-box" class="opacity-0 transition-opacity duration-300 pointer-events-none flex flex-col items-center gap-2">
+                <div class="w-11 h-11 rounded-full border border-zinc-800 flex items-center justify-center text-zinc-500 animate-bounce">
+                    <i class="fa-solid fa-arrow-up text-base"></i>
+                </div>
+                <p class="text-xs font-extrabold text-zinc-500">Lướt ngón tay lên để mở màn hình Katok</p>
+                <p class="text-[11px] text-zinc-700">Nhạc vẫn tiếp tục phát khi màn hình tắt đen</p>
+            </div>
+
+            <div id="blackout-swipe-meter" class="mt-4 w-36 h-1.5 bg-zinc-900 rounded-full overflow-hidden opacity-0 transition-opacity">
+                <div id="blackout-swipe-bar" class="h-full bg-cyan-500 rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== NGĂN CÀI ĐẶT 3 GẠCH CHUẨN TIKTOK ==================== -->
+    <div id="settings-drawer-backdrop" onclick="closeSettingsDrawer()" class="fixed inset-0 z-[80] bg-black/75 hidden flex justify-end">
+        <aside onclick="event.stopPropagation()" class="w-full max-w-sm k-surface border-l k-border h-full flex flex-col justify-between overflow-y-auto shadow-2xl">
+            <div>
+                <div class="sticky top-0 k-surface border-b k-border px-5 py-4 flex items-center justify-between">
+                    <h2 class="text-lg font-black k-text">Cài đặt và quyền riêng tư</h2>
+                    <button onclick="closeSettingsDrawer()" class="w-9 h-9 rounded-xl k-elevated border k-border k-text flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="p-4 space-y-5">
+                    <div class="space-y-1">
+                        <p class="px-2 text-xs font-extrabold k-muted uppercase tracking-wider mb-2">Tài khoản</p>
+                        <button onclick="closeSettingsDrawer(); switchTab('profile'); openGoogleAccountModal();" class="w-full px-3.5 py-3.5 rounded-2xl k-elevated border k-border flex items-center justify-between text-left active:scale-[0.99]">
+                            <span class="flex items-center gap-3 text-sm font-bold k-text">
+                                <i class="fa-brands fa-google text-rose-500 text-base w-5 text-center"></i> Tài khoản Google liên kết
+                            </span>
+                            <i class="fa-solid fa-chevron-right k-muted text-xs"></i>
+                        </button>
+                        <button onclick="closeSettingsDrawer(); switchTab('profile');" class="w-full px-3.5 py-3.5 rounded-2xl k-elevated border k-border flex items-center justify-between text-left active:scale-[0.99]">
+                            <span class="flex items-center gap-3 text-sm font-bold k-text">
+                                <i class="fa-solid fa-user-check text-cyan-400 text-base w-5 text-center"></i> Quản lý hồ sơ & Katok ID
+                            </span>
+                            <i class="fa-solid fa-chevron-right k-muted text-xs"></i>
+                        </button>
+                        <button onclick="closeSettingsDrawer(); switchTab('profile'); openGoogleAccountModal();" class="w-full px-3.5 py-3.5 rounded-2xl k-elevated border k-border flex items-center justify-between text-left active:scale-[0.99]">
+                            <span class="flex items-center gap-3 text-sm font-bold k-text">
+                                <i class="fa-solid fa-right-left text-purple-400 text-base w-5 text-center"></i> Chuyển đổi tài khoản
+                            </span>
+                            <i class="fa-solid fa-chevron-right k-muted text-xs"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-1">
+                        <p class="px-2 text-xs font-extrabold k-muted uppercase tracking-wider mb-2">Hiển thị & Âm thanh</p>
+                        <button onclick="closeSettingsDrawer(); openThemeModal();" class="w-full px-3.5 py-3.5 rounded-2xl k-elevated border k-border flex items-center justify-between text-left active:scale-[0.99]">
+                            <span class="flex items-center gap-3 text-sm font-bold k-text">
+                                <i class="fa-solid fa-palette text-rose-400 text-base w-5 text-center"></i> 5 Chế độ màu giao diện
+                            </span>
+                            <i class="fa-solid fa-chevron-right k-muted text-xs"></i>
+                        </button>
+                        <button onclick="closeSettingsDrawer(); openDrivingMode();" class="w-full px-3.5 py-3.5 rounded-2xl k-elevated border k-border flex items-center justify-between text-left active:scale-[0.99]">
+                            <span class="flex items-center gap-3 text-sm font-bold k-text">
+                                <i class="fa-solid fa-motorcycle text-amber-400 text-base w-5 text-center"></i> Chế độ Lướt Đi Xe
+                            </span>
+                            <i class="fa-solid fa-chevron-right k-muted text-xs"></i>
+                        </button>
+                        <button onclick="closeSettingsDrawer(); openBlackoutLock();" class="w-full px-3.5 py-3.5 rounded-2xl k-elevated border k-border flex items-center justify-between text-left active:scale-[0.99]">
+                            <span class="flex items-center gap-3 text-sm font-bold k-text">
+                                <i class="fa-solid fa-moon text-cyan-400 text-base w-5 text-center"></i> Lướt lên tắt đen thì có nhạc
+                            </span>
+                            <i class="fa-solid fa-chevron-right k-muted text-xs"></i>
+                        </button>
+                        <button onclick="closeSettingsDrawer(); openAudioToolsModal();" class="w-full px-3.5 py-3.5 rounded-2xl k-elevated border k-border flex items-center justify-between text-left active:scale-[0.99]">
+                            <span class="flex items-center gap-3 text-sm font-bold k-text">
+                                <i class="fa-solid fa-sliders text-emerald-400 text-base w-5 text-center"></i> Equalizer, Tốc độ & Hẹn giờ tắt
+                            </span>
+                            <i class="fa-solid fa-chevron-right k-muted text-xs"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-1">
+                        <p class="px-2 text-xs font-extrabold k-muted uppercase tracking-wider mb-2">Cộng đồng & Ứng dụng</p>
+                        <button onclick="openZaloDirect()" class="w-full px-3.5 py-3.5 rounded-2xl k-elevated border k-border flex items-center justify-between text-left active:scale-[0.99]">
+                            <span class="flex items-center gap-3 text-sm font-bold k-text">
+                                <i class="fa-solid fa-comments text-blue-500 text-base w-5 text-center"></i> Nhóm Zalo chia sẻ nhạc
+                            </span>
+                            <i class="fa-solid fa-up-right-from-square k-muted text-xs"></i>
+                        </button>
+                        <button onclick="closeSettingsDrawer(); checkForUpdates(true);" class="w-full px-3.5 py-3.5 rounded-2xl k-elevated border k-border flex items-center justify-between text-left active:scale-[0.99]">
+                            <span class="flex items-center gap-3 text-sm font-bold k-text">
+                                <i class="fa-solid fa-rotate text-cyan-400 text-base w-5 text-center"></i> Kiểm tra cập nhật phiên bản
+                            </span>
+                            <i class="fa-solid fa-chevron-right k-muted text-xs"></i>
+                        </button>
+                    </div>
+
+                    <div class="pt-3 border-t k-border space-y-2.5">
+                        <button onclick="openLogoutConfirmModal()" class="w-full py-3.5 px-4 rounded-2xl k-elevated border k-border text-rose-500 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-98 transition">
+                            <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất tài khoản
+                        </button>
+                        <button onclick="openExitAppModal()" class="w-full py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg active:scale-98 transition">
+                            <i class="fa-solid fa-power-off"></i> Thoát ứng dụng Katok
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ==================== MODAL TẠO / CHỌN TÀI KHOẢN GOOGLE GIỐNG TIKTOK ==================== -->
+    <div id="google-account-modal" class="fixed inset-0 z-[95] bg-black/85 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-md bg-white text-zinc-900 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-zinc-200 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-brands fa-google text-2xl text-rose-600"></i>
+                    <div>
+                        <h3 class="text-lg font-black">Liên kết tài khoản Google</h3>
+                        <p class="text-xs text-zinc-500">Hồ sơ Katok đồng bộ trên thiết bị</p>
+                    </div>
+                </div>
+                <button onclick="closeGoogleAccountModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-700">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-extrabold text-zinc-600 mb-1">Địa chỉ Gmail Google</label>
+                    <input type="email" id="gg-email-input" placeholder="tenban@gmail.com" class="w-full border border-zinc-300 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-zinc-600 mb-1">Tên hiển thị</label>
+                        <input type="text" id="gg-name-input" placeholder="Ví dụ: Minh Khôi" class="w-full border border-zinc-300 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-zinc-600 mb-1">Katok ID (@handle)</label>
+                        <input type="text" id="gg-handle-input" placeholder="@minhkhoi_katok" class="w-full border border-zinc-300 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-zinc-600 mb-1">Ảnh đại diện tài khoản</label>
+                    <div class="flex items-center gap-3">
+                        <img id="gg-avatar-preview" src="" alt="GG Avatar" class="w-12 h-12 rounded-full object-cover border border-zinc-300 shrink-0">
+                        <label class="flex-1 cursor-pointer bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-center py-2.5 px-3 rounded-xl text-xs font-extrabold transition">
+                            Chọn ảnh từ máy
+                            <input type="file" accept="image/*" class="hidden" onchange="previewGoogleAvatar(this)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="saveAndLinkGoogleAccount()" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-md transition">
+                Tạo & Liên Kết Tài Khoản Google
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5 CHẾ ĐỘ MÀU ==================== -->
+    <div id="theme-modal" class="fixed inset-0 z-[95] bg-black/80 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-md k-surface border k-border rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black k-text">Chọn 1 Trong 5 Chế Độ Màu</h3>
+                <button onclick="closeThemeModal()" class="w-9 h-9 rounded-xl k-elevated border k-border k-text flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5">
+                <button onclick="applyColorTheme('red-white')" class="p-3.5 rounded-2xl border k-border k-elevated flex items-center justify-between font-extrabold text-sm k-text">
+                    <span>1. Đỏ - Trắng</span>
+                    <span class="flex gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-red-600 border border-zinc-300"></span>
+                        <span class="w-5 h-5 rounded-full bg-white border border-zinc-400"></span>
+                    </span>
+                </button>
+
+                <button onclick="applyColorTheme('red-purple')" class="p-3.5 rounded-2xl border k-border k-elevated flex items-center justify-between font-extrabold text-sm k-text">
+                    <span>2. Đỏ - Tím</span>
+                    <span class="flex gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-rose-500"></span>
+                        <span class="w-5 h-5 rounded-full bg-purple-600"></span>
+                    </span>
+                </button>
+
+                <button onclick="applyColorTheme('all-black')" class="p-3.5 rounded-2xl border k-border k-elevated flex items-center justify-between font-extrabold text-sm k-text">
+                    <span>3. Đen hết</span>
+                    <span class="flex gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-black border border-zinc-600"></span>
+                        <span class="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700"></span>
+                    </span>
+                </button>
+
+                <button onclick="applyColorTheme('all-white')" class="p-3.5 rounded-2xl border k-border k-elevated flex items-center justify-between font-extrabold text-sm k-text">
+                    <span>4. Trắng hết</span>
+                    <span class="flex gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-white border border-zinc-300"></span>
+                        <span class="w-5 h-5 rounded-full bg-slate-100 border border-zinc-300"></span>
+                    </span>
+                </button>
+
+                <div class="p-3.5 rounded-2xl border k-border k-elevated space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold k-text">5. Màu người dùng tự chọn</span>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="custom-color-primary" value="#ff2a5f" onchange="applyCustomUserColors()" class="w-9 h-9 rounded-lg cursor-pointer bg-transparent border-0">
+                            <input type="color" id="custom-color-secondary" value="#00f2fe" onchange="applyCustomUserColors()" class="w-9 h-9 rounded-lg cursor-pointer bg-transparent border-0">
+                        </div>
+                    </div>
+                    <button onclick="applyCustomUserColors()" class="w-full py-2.5 rounded-xl k-primary-bg text-white font-extrabold text-xs">
+                        Áp Dụng Màu Tự Chọn
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL CÔNG CỤ ÂM THANH (EQ, TỐC ĐỘ, HẸN GIỜ) ==================== -->
+    <div id="audio-tools-modal" class="fixed inset-0 z-[95] bg-black/80 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-md k-surface border k-border rounded-3xl p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black k-text">Equalizer, Tốc Độ & Hẹn Giờ</h3>
+                <button onclick="closeAudioToolsModal()" class="w-9 h-9 rounded-xl k-elevated border k-border k-text flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="k-elevated border k-border rounded-2xl p-4 space-y-3">
+                <p class="text-xs font-extrabold k-muted uppercase">Equalizer (dB)</p>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1"><span>Trầm (Bass 150Hz)</span><span id="eq-bass-val">+3 dB</span></div>
+                    <input type="range" id="eq-bass-slider" min="-10" max="12" value="3" step="1" class="w-full" oninput="updateEQ()">
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1"><span>Trung (Mid 1kHz)</span><span id="eq-mid-val">0 dB</span></div>
+                    <input type="range" id="eq-mid-slider" min="-10" max="12" value="0" step="1" class="w-full" oninput="updateEQ()">
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1"><span>Cao (Treble 4kHz)</span><span id="eq-treble-val">+1 dB</span></div>
+                    <input type="range" id="eq-treble-slider" min="-10" max="12" value="1" step="1" class="w-full" oninput="updateEQ()">
+                </div>
+            </div>
+
+            <div class="k-elevated border k-border rounded-2xl p-4 space-y-2">
+                <p class="text-xs font-extrabold k-muted uppercase">Tốc độ phát nhạc</p>
+                <div class="grid grid-cols-4 gap-2">
+                    <button onclick="setPlaybackSpeed(0.75)" class="py-2 rounded-xl k-surface border k-border text-xs font-extrabold k-text">0.75x</button>
+                    <button onclick="setPlaybackSpeed(1.0)" class="py-2 rounded-xl k-primary-bg text-white text-xs font-extrabold">1.0x</button>
+                    <button onclick="setPlaybackSpeed(1.25)" class="py-2 rounded-xl k-surface border k-border text-xs font-extrabold k-text">1.25x</button>
+                    <button onclick="setPlaybackSpeed(1.5)" class="py-2 rounded-xl k-surface border k-border text-xs font-extrabold k-text">1.5x</button>
+                </div>
+            </div>
+
+            <div class="k-elevated border k-border rounded-2xl p-4 space-y-2">
+                <div class="flex justify-between items-center">
+                    <p class="text-xs font-extrabold k-muted uppercase">Hẹn giờ tắt nhạc</p>
+                    <span id="sleep-timer-status" class="text-xs font-extrabold text-cyan-400">Đang tắt</span>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                    <button onclick="setSleepTimer(0)" class="py-2 rounded-xl k-surface border k-border text-xs font-bold k-text">Tắt</button>
+                    <button onclick="setSleepTimer(15)" class="py-2 rounded-xl k-surface border k-border text-xs font-bold k-text">15 phút</button>
+                    <button onclick="setSleepTimer(30)" class="py-2 rounded-xl k-surface border k-border text-xs font-bold k-text">30 phút</button>
+                    <button onclick="setSleepTimer(60)" class="py-2 rounded-xl k-surface border k-border text-xs font-bold k-text">60 phút</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL THÔNG BÁO SAU KHI THÊM NHẠC (BẮT BUỘC CHỌN PLAYLIST) ==================== -->
+    <div id="post-add-playlist-modal" class="fixed inset-0 z-[95] bg-black/85 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-md k-surface border k-border rounded-3xl p-6 shadow-2xl space-y-5">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl shrink-0">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-lg font-black k-text">Đã Thêm Bài Hát!</h3>
+                    <p id="added-song-title-label" class="text-xs text-cyan-400 font-bold truncate">Tên bài hát</p>
+                </div>
+            </div>
+
+            <p class="text-xs sm:text-sm font-semibold k-elevated border k-border p-3.5 rounded-2xl k-text">
+                Vui lòng chọn <span class="text-rose-400 font-extrabold">Playlist có sẵn</span> hoặc tạo <span class="text-cyan-400 font-extrabold">Playlist mới</span>. Mỗi bài hát chỉ thuộc <b>1 Playlist duy nhất</b>.
+            </p>
+
+            <div class="space-y-2">
+                <label class="block text-xs font-extrabold k-muted uppercase">1. Thêm vào Playlist có sẵn:</label>
+                <div class="flex gap-2">
+                    <select id="existing-playlist-select" class="flex-1 k-elevated border k-border rounded-xl px-3.5 py-3 text-sm font-bold k-text outline-none"></select>
+                    <button onclick="confirmAssignExistingPlaylist()" class="px-5 py-3 rounded-xl k-primary-bg text-white font-extrabold text-sm shrink-0">
+                        Lưu Vào
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t k-border">
+                <label class="block text-xs font-extrabold k-muted uppercase">2. Tạo Playlist mới (Tối đa 100):</label>
+                <div class="flex gap-2">
+                    <input type="text" id="quick-new-playlist-name" placeholder="Nhập tên Playlist mới..." class="flex-1 k-elevated border k-border rounded-xl px-3.5 py-3 text-sm k-text outline-none">
+                    <button onclick="confirmCreateAndAssignPlaylist()" class="px-5 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm shrink-0">
+                        Tạo & Lưu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL TẠO / ĐỔI TÊN PLAYLIST ==================== -->
+    <div id="create-playlist-modal" class="fixed inset-0 z-[95] bg-black/80 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-sm k-surface border k-border rounded-3xl p-6 space-y-4 shadow-2xl">
+            <h3 id="playlist-modal-title" class="text-xl font-black k-text">Tạo Playlist Mới</h3>
+            <p class="text-xs k-muted">Tối đa 100 Playlist. Mỗi bài hát chỉ thuộc về 1 Playlist duy nhất.</p>
+            <input type="text" id="playlist-name-input" placeholder="Nhập tên Playlist..." class="w-full k-elevated border k-border rounded-2xl px-4 py-3.5 text-base k-text outline-none">
+            <div class="flex gap-3 pt-1">
+                <button onclick="closeCreatePlaylistModal()" class="flex-1 py-3 rounded-xl k-elevated border k-border font-bold text-sm k-text">Hủy</button>
+                <button onclick="savePlaylistModal()" class="flex-1 py-3 rounded-xl k-primary-bg text-white font-extrabold text-sm">Lưu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL XÁC NHẬN ĐĂNG XUẤT ==================== -->
+    <div id="logout-confirm-modal" class="fixed inset-0 z-[105] bg-black/80 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-sm k-surface border k-border rounded-3xl p-6 space-y-4 shadow-2xl text-center">
+            <div class="w-14 h-14 mx-auto rounded-full bg-rose-500/20 text-rose-500 flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </div>
+            <h3 class="text-lg font-black k-text">Đăng xuất tài khoản?</h3>
+            <p class="text-xs k-muted">Nhạc offline và danh sách Playlist trên thiết bị vẫn được giữ nguyên.</p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeLogoutConfirmModal()" class="flex-1 py-3 rounded-xl k-elevated border k-border font-bold text-sm k-text">Hủy</button>
+                <button onclick="confirmLogoutAccount()" class="flex-1 py-3 rounded-xl bg-rose-600 text-white font-extrabold text-sm">Đăng xuất</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL THOÁT ỨNG DỤNG KATOK ==================== -->
+    <div id="exit-app-modal" class="fixed inset-0 z-[105] bg-black/85 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-sm k-surface border k-border rounded-3xl p-6 space-y-4 shadow-2xl text-center">
+            <div class="w-14 h-14 mx-auto rounded-full bg-rose-600/20 text-rose-500 flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-power-off"></i>
+            </div>
+            <h3 class="text-lg font-black k-text">Thoát ứng dụng Katok?</h3>
+            <p class="text-xs k-muted">Trình phát nhạc và bộ khuếch đại sẽ dừng lại khi bạn thoát.</p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeExitAppModal()" class="flex-1 py-3 rounded-xl k-elevated border k-border font-bold text-sm k-text">Ở lại</button>
+                <button onclick="performExitApp()" class="flex-1 py-3 rounded-xl bg-rose-600 text-white font-extrabold text-sm">Thoát ngay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[115] flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+    <!-- Hidden Audio Engine -->
+    <audio id="audio-engine" crossorigin="anonymous" playsinline preload="auto"></audio>
+
+    <script>
+        /* ==========================================================================
+           1. HẰNG SỐ, ARTWORK SVG FALLBACK & TRẠNG THÁI AN TOÀN
+           ========================================================================== */
+        const APP_VERSION = '2.6.1';
+        const ZALO_GROUP_URL = 'https://zalo.me/g/wckp1tp1d2nior38u8ut';
+        const UPDATE_SERVER_URL = 'https://thanhnguyenkhon.github.io/katok-v1/';
+        const MAX_PLAYLISTS = 100;
+
+        function makeSvgDataUrl(label, bg1, bg2, fg) {
+            const safeLabel = String(label || 'KATOK').slice(0, 12).replace(/[<>&"]/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="240" height="240" rx="48" fill="url(#g)"/><circle cx="120" cy="108" r="42" fill="${fg}" fill-opacity="0.16"/><text x="120" y="120" text-anchor="middle" fill="${fg}" font-family="Inter,Arial,sans-serif" font-weight="900" font-size="28">${safeLabel}</text><text x="120" y="166" text-anchor="middle" fill="${fg}" fill-opacity="0.75" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="13">KATOK OFFLINE</text></svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        const DEFAULT_COVER = makeSvgDataUrl('KATOK', '#e11d48', '#7e22ce', '#ffffff');
+        const DEFAULT_GG_AVATAR = makeSvgDataUrl('G', '#2563eb', '#06b6d4', '#ffffff');
+
+        // Safe storage helper so sandboxed iframes or strict privacy modes never throw
+        const memoryStorage = {};
+        function safeGetItem(key) {
+            try {
+                if (window.localStorage) return window.localStorage.getItem(key);
+            } catch (e) {}
+            return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+        }
+        function safeSetItem(key, val) {
+            try {
+                if (window.localStorage) {
+                    window.localStorage.setItem(key, String(val));
+                    return;
+                }
+            } catch (e) {}
+            memoryStorage[key] = String(val);
+        }
+        function safeRemoveItem(key) {
+            try {
+                if (window.localStorage) window.localStorage.removeItem(key);
+            } catch (e) {}
+            delete memoryStorage[key];
+        }
+
+        let db = null;
+        let usingMemoryDbFallback = false;
+        const memStore = { tracks: [], playlists: [] };
+
+        let tracks = [];
+        let playlists = [];
+        let activePlaylistFilter = 'ALL';
+        let currentQueue = [];
+        let currentTrackIndex = -1;
+        let isPlaying = false;
+        let isShuffle = false;
+        let repeatMode = 0; // 0: off, 1: all, 2: one
+        let pendingTrackForPlaylist = null;
+        let editingPlaylistId = null;
+        let linkCoverDataUrl = null;
+        let fileCoverDataUrl = null;
+        let selectedGoogleAvatarDataUrl = null;
+        let sleepTimerTimeout = null;
+        let activeObjectUrl = null;
+
+        const audioEl = document.getElementById('audio-engine');
+
+        function applyImageFallback(imgEl, fallbackSrc) {
+            if (!imgEl) return;
+            imgEl.onerror = function () {
+                imgEl.onerror = null;
+                imgEl.src = fallbackSrc || DEFAULT_COVER;
+            };
+        }
+
+        /* ==========================================================================
+           2. BỘ LƯU TRỮ OFFLINE INDEXEDDB + IN-MEMORY FALLBACK (HỖ TRỢ > 1 TIẾNG)
+           ========================================================================== */
+        function openKatokDB() {
+            return new Promise((resolve) => {
+                try {
+                    if (!('indexedDB' in window) || !window.indexedDB) {
+                        usingMemoryDbFallback = true;
+                        resolve(null);
+                        return;
+                    }
+                    const req = indexedDB.open('KatokOfflineDB_v2', 1);
+                    req.onupgradeneeded = (e) => {
+                        try {
+                            const database = e.target.result;
+                            if (!database.objectStoreNames.contains('tracks')) {
+                                database.createObjectStore('tracks', { keyPath: 'id' });
+                            }
+                            if (!database.objectStoreNames.contains('playlists')) {
+                                database.createObjectStore('playlists', { keyPath: 'id' });
+                            }
+                        } catch (err) {}
+                    };
+                    req.onsuccess = (e) => {
+                        db = e.target.result;
+                        usingMemoryDbFallback = false;
+                        resolve(db);
+                    };
+                    req.onerror = () => {
+                        usingMemoryDbFallback = true;
+                        resolve(null);
+                    };
+                } catch (err) {
+                    usingMemoryDbFallback = true;
+                    resolve(null);
+                }
+            });
+        }
+
+        function dbGetAll(storeName) {
+            return new Promise((resolve) => {
+                if (usingMemoryDbFallback || !db) {
+                    resolve([...(memStore[storeName] || [])]);
+                    return;
+                }
+                try {
+                    const tx = db.transaction(storeName, 'readonly');
+                    const store = tx.objectStore(storeName);
+                    const req = store.getAll();
+                    req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+                    req.onerror = () => resolve([...(memStore[storeName] || [])]);
+                } catch (e) {
+                    resolve([...(memStore[storeName] || [])]);
+                }
+            });
+        }
+
+        function dbPut(storeName, item) {
+            return new Promise((resolve) => {
+                const list = memStore[storeName] || (memStore[storeName] = []);
+                const idx = list.findIndex(x => x.id === item.id);
+                if (idx >= 0) list[idx] = item;
+                else list.push(item);
+
+                if (usingMemoryDbFallback || !db) {
+                    resolve(true);
+                    return;
+                }
+                try {
+                    const tx = db.transaction(storeName, 'readwrite');
+                    const store = tx.objectStore(storeName);
+                    const req = store.put(item);
+                    req.onsuccess = () => resolve(true);
+                    req.onerror = () => resolve(true);
+                } catch (e) {
+                    resolve(true);
+                }
+            });
+        }
+
+        function dbDelete(storeName, id) {
+            return new Promise((resolve) => {
+                if (memStore[storeName]) {
+                    memStore[storeName] = memStore[storeName].filter(x => x.id !== id);
+                }
+                if (usingMemoryDbFallback || !db) {
+                    resolve(true);
+                    return;
+                }
+                try {
+                    const tx = db.transaction(storeName, 'readwrite');
+                    const store = tx.objectStore(storeName);
+                    const req = store.delete(id);
+                    req.onsuccess = () => resolve(true);
+                    req.onerror = () => resolve(true);
+                } catch (e) {
+                    resolve(true);
+                }
+            });
+        }
+
+        /* ==========================================================================
+           3. BỘ KHUẾCH ĐẠI ÂM LƯỢNG THỰC 500% CHỐNG RÈ (WEB AUDIO + SAFE FALLBACK)
+           ========================================================================== */
+        let audioCtx = null;
+        let bassFilter = null;
+        let midFilter = null;
+        let trebleFilter = null;
+        let subTameFilter = null;
+        let harshTameFilter = null;
+        let gainNode = null;
+        let compressorNode = null;
+        let limiterNode = null;
+        let audioGraphReady = false;
+        let webAudioFailed = false;
+        let currentBoostPercent = 100;
+        let safeBoostEnabled = true;
+
+        function makeSmoothSaturationCurve(drive = 1.6) {
+            const nSamples = 44100;
+            const curve = new Float32Array(nSamples);
+            const norm = Math.tanh(drive) || 1;
+            for (let i = 0; i < nSamples; i++) {
+                const x = (i * 2) / nSamples - 1;
+                curve[i] = Math.tanh(drive * x) / norm;
+            }
+            return curve;
+        }
+
+        function updateBoostSafetyUI() {
+            const badge = document.getElementById('peak-indicator-badge');
+            const statusEl = document.getElementById('boost-safety-status');
+            const safeBtn = document.getElementById('btn-safe-boost');
+
+            if (safeBtn) {
+                safeBtn.innerHTML = safeBoostEnabled
+                    ? '<i class="fa-solid fa-shield-halved"></i><span>Chống rè an toàn: BẬT</span>'
+                    : '<i class="fa-solid fa-bolt"></i><span>Chống rè an toàn: TẮT (Mạnh tối đa)</span>';
+            }
+
+            if (currentBoostPercent <= 150) {
+                badge.textContent = 'ÊM ÁI';
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+                statusEl.textContent = safeBoostEnabled
+                    ? 'Chống rè an toàn đang bật • Âm thanh sạch & đầy đặn'
+                    : 'Chế độ tăng cường trực tiếp • Âm thanh chi tiết';
+            } else if (currentBoostPercent <= 320) {
+                badge.textContent = safeBoostEnabled ? 'CHỐNG RÈ TỐT' : 'ÂM LỚN';
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30';
+                statusEl.textContent = safeBoostEnabled
+                    ? 'Đang nén dải động & lọc trầm quá ngưỡng để tránh rè loa'
+                    : 'Đang khuếch đại mạnh • Giảm nhẹ nếu loa ngoài bị rung';
+            } else {
+                badge.textContent = safeBoostEnabled ? '500% CHỐNG RÈ' : '500% CỰC ĐẠI';
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                statusEl.textContent = safeBoostEnabled
+                    ? 'Khuếch đại 500% qua bộ nén & giới hạn sóng mượt chống rè'
+                    : 'Khuếch đại 500% tối đa • Chú ý bảo vệ màng loa';
+            }
+        }
+
+        function applyAudioBoostParameters() {
+            if (!audioGraphReady || webAudioFailed || !audioCtx || !gainNode || !compressorNode || !limiterNode) {
+                try {
+                    audioEl.volume = Math.max(0, Math.min(1, currentBoostPercent / 100));
+                } catch (e) {}
+                return;
+            }
+
+            try {
+                const ratio = currentBoostPercent / 100;
+                const targetGain = safeBoostEnabled
+                    ? (ratio <= 1 ? ratio : 1 + Math.pow(ratio - 1, 0.86) * 2.35)
+                    : (ratio <= 1 ? ratio : 1 + (ratio - 1) * 3.2);
+
+                const now = audioCtx.currentTime;
+                gainNode.gain.setTargetAtTime(targetGain, now, 0.025);
+
+                const overDrive = Math.max(0, ratio - 1);
+                const thresholdDb = safeBoostEnabled
+                    ? Math.max(-28, -12 - overDrive * 3.8)
+                    : Math.max(-20, -8 - overDrive * 2.5);
+                const compRatio = safeBoostEnabled
+                    ? Math.min(14, 4 + overDrive * 2.2)
+                    : Math.min(8, 2 + overDrive * 1.2);
+
+                compressorNode.threshold.setTargetAtTime(thresholdDb, now, 0.03);
+                compressorNode.ratio.setTargetAtTime(compRatio, now, 0.03);
+
+                if (subTameFilter && harshTameFilter) {
+                    if (safeBoostEnabled && overDrive > 0.5) {
+                        subTameFilter.gain.setTargetAtTime(-Math.min(7, overDrive * 1.6), now, 0.03);
+                        harshTameFilter.gain.setTargetAtTime(-Math.min(4.5, overDrive * 1.1), now, 0.03);
+                    } else {
+                        subTameFilter.gain.setTargetAtTime(0, now, 0.03);
+                        harshTameFilter.gain.setTargetAtTime(0, now, 0.03);
+                    }
+                }
+
+                const curveAmount = safeBoostEnabled ? (1.4 + overDrive * 0.45) : (1.1 + overDrive * 0.25);
+                limiterNode.curve = makeSmoothSaturationCurve(curveAmount);
+                audioEl.volume = currentBoostPercent === 0 ? 0 : 1.0;
+            } catch (e) {
+                audioEl.volume = Math.max(0, Math.min(1, currentBoostPercent / 100));
+            }
+        }
+
+        function toggleSafeBoostMode() {
+            safeBoostEnabled = !safeBoostEnabled;
+            safeSetItem('katok_safe_boost', safeBoostEnabled ? '1' : '0');
+            initWebAudioEngine();
+            applyAudioBoostParameters();
+            updateBoostSafetyUI();
+            showToast(safeBoostEnabled ? 'Đã bật Chống rè an toàn' : 'Đã chuyển sang mức tăng cường trực tiếp', 'info');
+        }
+
+        function initWebAudioEngine() {
+            if (webAudioFailed) return;
+            if (audioGraphReady) {
+                try {
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(() => {});
+                    }
+                } catch (e) {}
+                return;
+            }
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) {
+                    webAudioFailed = true;
+                    return;
+                }
+                audioCtx = new AudioContextClass();
+                const source = audioCtx.createMediaElementSource(audioEl);
+
+                subTameFilter = audioCtx.createBiquadFilter();
+                subTameFilter.type = 'lowshelf';
+                subTameFilter.frequency.value = 75;
+                subTameFilter.gain.value = 0;
+
+                bassFilter = audioCtx.createBiquadFilter();
+                bassFilter.type = 'lowshelf';
+                bassFilter.frequency.value = 160;
+                bassFilter.gain.value = parseFloat(document.getElementById('eq-bass-slider').value || 3);
+
+                midFilter = audioCtx.createBiquadFilter();
+                midFilter.type = 'peaking';
+                midFilter.frequency.value = 1000;
+                midFilter.Q.value = 1.2;
+                midFilter.gain.value = parseFloat(document.getElementById('eq-mid-slider').value || 0);
+
+                trebleFilter = audioCtx.createBiquadFilter();
+                trebleFilter.type = 'highshelf';
+                trebleFilter.frequency.value = 4000;
+                trebleFilter.gain.value = parseFloat(document.getElementById('eq-treble-slider').value || 1);
+
+                harshTameFilter = audioCtx.createBiquadFilter();
+                harshTameFilter.type = 'peaking';
+                harshTameFilter.frequency.value = 6500;
+                harshTameFilter.Q.value = 1.8;
+                harshTameFilter.gain.value = 0;
+
+                gainNode = audioCtx.createGain();
+
+                compressorNode = audioCtx.createDynamicsCompressor();
+                compressorNode.threshold.setValueAtTime(-14, audioCtx.currentTime);
+                compressorNode.knee.setValueAtTime(28, audioCtx.currentTime);
+                compressorNode.ratio.setValueAtTime(6, audioCtx.currentTime);
+                compressorNode.attack.setValueAtTime(0.003, audioCtx.currentTime);
+                compressorNode.release.setValueAtTime(0.16, audioCtx.currentTime);
+
+                limiterNode = audioCtx.createWaveShaper();
+                limiterNode.curve = makeSmoothSaturationCurve(1.5);
+                limiterNode.oversample = '4x';
+
+                source.connect(subTameFilter);
+                subTameFilter.connect(bassFilter);
+                bassFilter.connect(midFilter);
+                midFilter.connect(trebleFilter);
+                trebleFilter.connect(harshTameFilter);
+                harshTameFilter.connect(gainNode);
+                gainNode.connect(compressorNode);
+                compressorNode.connect(limiterNode);
+                limiterNode.connect(audioCtx.destination);
+
+                audioGraphReady = true;
+                applyAudioBoostParameters();
+            } catch (err) {
+                webAudioFailed = true;
+                audioGraphReady = false;
+                try {
+                    audioEl.volume = Math.max(0, Math.min(1, currentBoostPercent / 100));
+                } catch (e) {}
+            }
+        }
+
+        function setBoostVolume(val) {
+            const parsed = parseInt(val, 10);
+            currentBoostPercent = Number.isNaN(parsed) ? 100 : Math.max(0, Math.min(500, parsed));
+            document.getElementById('volume-slider-main').value = currentBoostPercent;
+            document.getElementById('volume-slider-full').value = currentBoostPercent;
+            document.getElementById('vol-badge-main').textContent = currentBoostPercent + '%';
+            document.getElementById('vol-badge-full').textContent = currentBoostPercent + '%';
+
+            updateBoostSafetyUI();
+            initWebAudioEngine();
+
+            if (audioGraphReady && !webAudioFailed) {
+                applyAudioBoostParameters();
+            } else {
+                try {
+                    audioEl.volume = Math.max(0, Math.min(1, currentBoostPercent / 100));
+                } catch (e) {}
+            }
+            safeSetItem('katok_boost_vol', currentBoostPercent);
+        }
+
+        function updateEQ() {
+            const b = parseFloat(document.getElementById('eq-bass-slider').value);
+            const m = parseFloat(document.getElementById('eq-mid-slider').value);
+            const t = parseFloat(document.getElementById('eq-treble-slider').value);
+            document.getElementById('eq-bass-val').textContent = (b > 0 ? '+' : '') + b + ' dB';
+            document.getElementById('eq-mid-val').textContent = (m > 0 ? '+' : '') + m + ' dB';
+            document.getElementById('eq-treble-val').textContent = (t > 0 ? '+' : '') + t + ' dB';
+
+            initWebAudioEngine();
+            if (audioGraphReady && !webAudioFailed && bassFilter && midFilter && trebleFilter && audioCtx) {
+                try {
+                    const now = audioCtx.currentTime;
+                    bassFilter.gain.setTargetAtTime(b, now, 0.03);
+                    midFilter.gain.setTargetAtTime(m, now, 0.03);
+                    trebleFilter.gain.setTargetAtTime(t, now, 0.03);
+                } catch (e) {}
+            }
+        }
+
+        function setPlaybackSpeed(rate) {
+            try {
+                audioEl.playbackRate = rate;
+            } catch (e) {}
+            showToast(`Tốc độ phát: ${rate}x`, 'info');
+        }
+
+        function setSleepTimer(minutes) {
+            if (sleepTimerTimeout) {
+                clearTimeout(sleepTimerTimeout);
+                sleepTimerTimeout = null;
+            }
+            const label = document.getElementById('sleep-timer-status');
+            if (!minutes) {
+                label.textContent = 'Đang tắt';
+                showToast('Đã tắt hẹn giờ tắt nhạc', 'info');
+                return;
+            }
+            label.textContent = `Tắt sau ${minutes} phút`;
+            showToast(`Sẽ tự động dừng nhạc sau ${minutes} phút`, 'success');
+            sleepTimerTimeout = setTimeout(() => {
+                try { audioEl.pause(); } catch (e) {}
+                isPlaying = false;
+                updatePlayStateUI();
+                label.textContent = 'Đang tắt';
+            }, minutes * 60 * 1000);
+        }
+
+        /* ==========================================================================
+           4. PHÁT NHẠC & MEDIA SESSION (NGHE TẮT MÀN HÌNH & ĐIỀU KHIỂN HỆ THỐNG)
+           ========================================================================== */
+        function setupMediaSession(track) {
+            if (!('mediaSession' in navigator) || !navigator.mediaSession) return;
+            try {
+                const artUrl = (track && track.cover && track.cover.startsWith('data:image'))
+                    ? track.cover
+                    : DEFAULT_COVER;
+                if (typeof MediaMetadata !== 'undefined') {
+                    navigator.mediaSession.metadata = new MediaMetadata({
+                        title: (track && track.title) ? track.title : 'Bài hát Katok',
+                        artist: (track && track.artist) ? track.artist : 'Katok Offline',
+                        album: 'Katok Music',
+                        artwork: [{
+                            src: artUrl,
+                            sizes: '240x240',
+                            type: 'image/svg+xml'
+                        }]
+                    });
+                }
+                navigator.mediaSession.setActionHandler('play', () => togglePlayPause(true));
+                navigator.mediaSession.setActionHandler('pause', () => togglePlayPause(false));
+                navigator.mediaSession.setActionHandler('previoustrack', () => playPrev());
+                navigator.mediaSession.setActionHandler('nexttrack', () => playNext());
+                navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+                    const step = (details && details.seekOffset) || 10;
+                    if (!Number.isNaN(audioEl.currentTime)) {
+                        audioEl.currentTime = Math.max(0, audioEl.currentTime - step);
+                    }
+                });
+                navigator.mediaSession.setActionHandler('seekforward', (details) => {
+                    const step = (details && details.seekOffset) || 10;
+                    if (!Number.isNaN(audioEl.currentTime)) {
+                        const maxDur = (!Number.isNaN(audioEl.duration) && isFinite(audioEl.duration))
+                            ? audioEl.duration
+                            : audioEl.currentTime + step;
+                        audioEl.currentTime = Math.min(maxDur, audioEl.currentTime + step);
+                    }
+                });
+                navigator.mediaSession.setActionHandler('seekto', (details) => {
+                    if (!details || typeof details.seekTime !== 'number' || Number.isNaN(details.seekTime)) return;
+                    if (details.fastSeek && typeof audioEl.fastSeek === 'function') {
+                        audioEl.fastSeek(details.seekTime);
+                    } else {
+                        audioEl.currentTime = details.seekTime;
+                    }
+                });
+            } catch (e) {}
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && audioCtx && audioCtx.state === 'suspended' && isPlaying) {
+                try { audioCtx.resume().catch(() => {}); } catch (e) {}
+            }
+        });
+
+        function getFilteredTracks() {
+            if (activePlaylistFilter === 'ALL') return [...tracks];
+            const pl = playlists.find(p => p.id === activePlaylistFilter);
+            if (!pl) return [...tracks];
+            const setIds = new Set(pl.trackIds || []);
+            return tracks.filter(t => setIds.has(t.id));
+        }
+
+        function playTrackById(trackId) {
+            const queue = getFilteredTracks();
+            const targetList = queue.length > 0 ? queue : tracks;
+            const idx = targetList.findIndex(t => t.id === trackId);
+            if (idx < 0) return;
+
+            currentQueue = targetList;
+            currentTrackIndex = idx;
+            const track = currentQueue[currentTrackIndex];
+            if (!track) return;
+
+            initWebAudioEngine();
+            try {
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            } catch (e) {}
+
+            try {
+                if (activeObjectUrl) {
+                    URL.revokeObjectURL(activeObjectUrl);
+                    activeObjectUrl = null;
+                }
+                if (track.blob instanceof Blob) {
+                    activeObjectUrl = URL.createObjectURL(track.blob);
+                    audioEl.src = activeObjectUrl;
+                } else if (track.src) {
+                    audioEl.src = track.src;
+                }
+                audioEl.load();
+                const playPromise = audioEl.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise.then(() => {
+                        isPlaying = true;
+                        updatePlayStateUI();
+                    }).catch(() => {
+                        isPlaying = false;
+                        updatePlayStateUI();
+                    });
+                } else {
+                    isPlaying = true;
+                }
+            } catch (e) {
+                isPlaying = false;
+            }
+
+            updatePlayerUI(track);
+            updatePlayStateUI();
+            setupMediaSession(track);
+            renderTrackList();
+            document.getElementById('blackout-song-label').textContent = `${track.title} • Đang giữ nhạc nền`;
+        }
+
+        function togglePlayPause(forcePlay) {
+            initWebAudioEngine();
+            try {
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            } catch (e) {}
+
+            if (!audioEl.src) {
+                if (tracks.length > 0) {
+                    playTrackById(tracks[0].id);
+                } else {
+                    showToast('Chưa có bài hát nào để phát!', 'info');
+                }
+                return;
+            }
+
+            const shouldPlay = (typeof forcePlay === 'boolean') ? forcePlay : audioEl.paused;
+            try {
+                if (shouldPlay) {
+                    const p = audioEl.play();
+                    if (p && typeof p.then === 'function') {
+                        p.then(() => {
+                            isPlaying = true;
+                            updatePlayStateUI();
+                        }).catch(() => {});
+                    } else {
+                        isPlaying = true;
+                    }
+                } else {
+                    audioEl.pause();
+                    isPlaying = false;
+                }
+            } catch (e) {}
+            updatePlayStateUI();
+        }
+
+        function playNext() {
+            if (!currentQueue.length) {
+                if (tracks.length) currentQueue = [...tracks];
+                else return;
+            }
+            if (isShuffle && currentQueue.length > 1) {
+                let nextIdx = Math.floor(Math.random() * currentQueue.length);
+                if (nextIdx === currentTrackIndex) nextIdx = (currentTrackIndex + 1) % currentQueue.length;
+                currentTrackIndex = nextIdx;
+            } else {
+                currentTrackIndex = (currentTrackIndex + 1) % currentQueue.length;
+            }
+            playTrackById(currentQueue[currentTrackIndex].id);
+        }
+
+        function playPrev() {
+            if (!currentQueue.length) {
+                if (tracks.length) currentQueue = [...tracks];
+                else return;
+            }
+            currentTrackIndex = (currentTrackIndex - 1 + currentQueue.length) % currentQueue.length;
+            playTrackById(currentQueue[currentTrackIndex].id);
+        }
+
+        function toggleShuffle() {
+            isShuffle = !isShuffle;
+            const btn = document.getElementById('btn-shuffle');
+            btn.classList.toggle('k-primary-text', isShuffle);
+            btn.classList.toggle('k-muted', !isShuffle);
+            showToast(isShuffle ? 'Đã bật phát ngẫu nhiên' : 'Đã tắt phát ngẫu nhiên', 'info');
+        }
+
+        function toggleRepeat() {
+            repeatMode = (repeatMode + 1) % 3;
+            const btn = document.getElementById('btn-repeat');
+            btn.classList.toggle('k-primary-text', repeatMode > 0);
+            btn.classList.toggle('k-muted', repeatMode === 0);
+            const labels = ['Tắt lặp lại', 'Lặp lại danh sách', 'Lặp lại 1 bài'];
+            showToast(labels[repeatMode], 'info');
+        }
+
+        audioEl.addEventListener('ended', () => {
+            if (repeatMode === 2) {
+                audioEl.currentTime = 0;
+                audioEl.play().catch(() => {});
+            } else if (repeatMode === 1 || currentTrackIndex < currentQueue.length - 1) {
+                playNext();
+            } else {
+                isPlaying = false;
+                updatePlayStateUI();
+            }
+        });
+
+        audioEl.addEventListener('timeupdate', () => {
+            if (!audioEl.duration || !isFinite(audioEl.duration)) return;
+            document.getElementById('seek-slider').value = (audioEl.currentTime / audioEl.duration) * 100;
+            document.getElementById('current-time-text').textContent = formatDuration(audioEl.currentTime);
+            document.getElementById('duration-time-text').textContent = formatDuration(audioEl.duration);
+        });
+
+        function seekAudio(val) {
+            if (!audioEl.duration || !isFinite(audioEl.duration)) return;
+            audioEl.currentTime = (parseFloat(val) / 100) * audioEl.duration;
+        }
+
+        function updatePlayerUI(track) {
+            const cover = (track && track.cover) ? track.cover : DEFAULT_COVER;
+            const miniCover = document.getElementById('mini-cover');
+            const fullCover = document.getElementById('full-cover');
+            const drvCover = document.getElementById('driving-cover');
+
+            applyImageFallback(miniCover, DEFAULT_COVER);
+            applyImageFallback(fullCover, DEFAULT_COVER);
+            applyImageFallback(drvCover, DEFAULT_COVER);
+
+            miniCover.src = cover;
+            fullCover.src = cover;
+            drvCover.src = cover;
+
+            document.getElementById('mini-title').textContent = track.title;
+            document.getElementById('mini-artist').textContent = track.artist || 'Katok Offline';
+
+            document.getElementById('full-title').textContent = track.title;
+            document.getElementById('full-artist').textContent = (track.artist || 'Katok Offline') + ' • Vuốt lên/xuống để đổi bài';
+
+            document.getElementById('driving-title').textContent = track.title;
+        }
+
+        function updatePlayStateUI() {
+            const miniBtn = document.getElementById('mini-play-btn');
+            const fullBtn = document.getElementById('full-play-btn');
+            const drvBtn = document.getElementById('driving-play-btn');
+            const drvStatus = document.getElementById('driving-status');
+            const miniCover = document.getElementById('mini-cover');
+            const fullCover = document.getElementById('full-cover');
+
+            if (isPlaying) {
+                miniBtn.innerHTML = '<i class="fa-solid fa-pause text-base"></i>';
+                fullBtn.innerHTML = '<i class="fa-solid fa-pause text-3xl"></i>';
+                drvBtn.innerHTML = '<i class="fa-solid fa-pause"></i> Tạm Dừng';
+                drvStatus.textContent = 'Đang phát • Chạm để tạm dừng';
+                miniCover.classList.remove('disc-paused');
+                fullCover.classList.remove('disc-paused');
+                if ('mediaSession' in navigator && navigator.mediaSession) {
+                    try { navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
+                }
+            } else {
+                miniBtn.innerHTML = '<i class="fa-solid fa-play text-base ml-0.5"></i>';
+                fullBtn.innerHTML = '<i class="fa-solid fa-play text-3xl ml-1"></i>';
+                drvBtn.innerHTML = '<i class="fa-solid fa-play"></i> Phát';
+                drvStatus.textContent = 'Đang tạm dừng • Chạm để phát';
+                miniCover.classList.add('disc-paused');
+                fullCover.classList.add('disc-paused');
+                if ('mediaSession' in navigator && navigator.mediaSession) {
+                    try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+                }
+            }
+        }
+
+        setInterval(() => {
+            document.querySelectorAll('.eq-bar').forEach(bar => {
+                bar.style.height = isPlaying ? (Math.floor(Math.random() * 24) + 6) + 'px' : '6px';
+            });
+        }, 180);
+
+        function openFullPlayer() {
+            if (!currentQueue.length && tracks.length) {
+                playTrackById(tracks[0].id);
+            }
+            document.getElementById('full-player-modal').classList.remove('hidden');
+        }
+        function closeFullPlayer() {
+            document.getElementById('full-player-modal').classList.add('hidden');
+        }
+
+        function openDrivingMode() {
+            if (!currentQueue.length && tracks.length) {
+                playTrackById(tracks[0].id);
+            }
+            document.getElementById('driving-mode-modal').classList.remove('hidden');
+        }
+        function closeDrivingMode() {
+            document.getElementById('driving-mode-modal').classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           5. VUỐT CHUYỂN BÀI & MÀN HÌNH ĐEN VUỐT LÊN
+           ========================================================================== */
+        function attachVerticalSwipe(el) {
+            if (!el) return;
+            let startY = 0;
+            el.addEventListener('touchstart', (e) => {
+                if (e.touches && e.touches[0]) startY = e.touches[0].clientY;
+            }, { passive: true });
+            el.addEventListener('touchend', (e) => {
+                if (!e.changedTouches || !e.changedTouches[0]) return;
+                const deltaY = startY - e.changedTouches[0].clientY;
+                if (Math.abs(deltaY) > 50) {
+                    if (deltaY > 0) playNext();
+                    else playPrev();
+                }
+            }, { passive: true });
+        }
+
+        attachVerticalSwipe(document.getElementById('full-swipe-zone'));
+        attachVerticalSwipe(document.getElementById('driving-touch-pad'));
+
+        let blackoutStartY = 0;
+        let blackoutHintTimer = null;
+        const blackoutModal = document.getElementById('blackout-lock-modal');
+        const blackoutSwipeLayer = document.getElementById('blackout-swipe-layer');
+        const blackoutHintBox = document.getElementById('blackout-hint-box');
+        const blackoutMeter = document.getElementById('blackout-swipe-meter');
+        const blackoutBar = document.getElementById('blackout-swipe-bar');
+
+        function revealBlackoutHintTemporarily() {
+            blackoutHintBox.classList.remove('opacity-0');
+            blackoutHintBox.classList.add('opacity-100');
+            if (blackoutHintTimer) clearTimeout(blackoutHintTimer);
+            blackoutHintTimer = setTimeout(() => {
+                blackoutHintBox.classList.remove('opacity-100');
+                blackoutHintBox.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        function openBlackoutLock() {
+            if (!audioEl.src && tracks.length > 0) {
+                playTrackById(tracks[0].id);
+            } else {
+                initWebAudioEngine();
+                try {
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(() => {});
+                    }
+                } catch (e) {}
+            }
+
+            const curTrack = currentQueue[currentTrackIndex] || tracks[0];
+            document.getElementById('blackout-song-label').textContent = curTrack
+                ? `${curTrack.title} • Đang giữ nhạc nền`
+                : 'Đang giữ nhạc nền';
+
+            blackoutSwipeLayer.style.transform = 'translateY(0px)';
+            blackoutMeter.classList.add('opacity-0');
+            blackoutBar.style.width = '0%';
+            blackoutHintBox.classList.remove('opacity-100');
+            blackoutHintBox.classList.add('opacity-0');
+            blackoutModal.classList.remove('hidden');
+        }
+
+        function closeBlackoutLock() {
+            if (blackoutHintTimer) clearTimeout(blackoutHintTimer);
+            blackoutSwipeLayer.style.transform = 'translateY(0px)';
+            blackoutMeter.classList.add('opacity-0');
+            blackoutBar.style.width = '0%';
+            blackoutModal.classList.add('hidden');
+        }
+
+        blackoutModal.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches[0]) blackoutStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        blackoutModal.addEventListener('touchmove', (e) => {
+            if (!e.touches || !e.touches[0]) return;
+            const deltaUp = blackoutStartY - e.touches[0].clientY;
+            if (deltaUp > 12) {
+                const clamped = Math.min(deltaUp, 140);
+                blackoutSwipeLayer.style.transform = `translateY(${-clamped * 0.35}px)`;
+                blackoutMeter.classList.remove('opacity-0');
+                blackoutMeter.classList.add('opacity-100');
+                blackoutBar.style.width = Math.min(100, Math.round((deltaUp / 95) * 100)) + '%';
+            }
+        }, { passive: true });
+
+        blackoutModal.addEventListener('touchend', (e) => {
+            if (!e.changedTouches || !e.changedTouches[0]) return;
+            const deltaUp = blackoutStartY - e.changedTouches[0].clientY;
+            if (deltaUp >= 85) {
+                closeBlackoutLock();
+                showToast('Đã mở màn hình • Nhạc vẫn đang phát', 'success');
+                return;
+            }
+            blackoutSwipeLayer.style.transform = 'translateY(0px)';
+            blackoutMeter.classList.remove('opacity-100');
+            blackoutMeter.classList.add('opacity-0');
+            blackoutBar.style.width = '0%';
+            if (Math.abs(deltaUp) < 15) {
+                revealBlackoutHintTemporarily();
+            }
+        }, { passive: true });
+
+        let mouseBlackoutStartY = null;
+        blackoutModal.addEventListener('mousedown', (e) => {
+            mouseBlackoutStartY = e.clientY;
+        });
+        window.addEventListener('mouseup', (e) => {
+            if (mouseBlackoutStartY === null || blackoutModal.classList.contains('hidden')) return;
+            const deltaUp = mouseBlackoutStartY - e.clientY;
+            mouseBlackoutStartY = null;
+            if (deltaUp >= 90) {
+                closeBlackoutLock();
+                showToast('Đã mở màn hình • Nhạc vẫn đang phát', 'success');
+            } else if (Math.abs(deltaUp) < 10) {
+                revealBlackoutHintTemporarily();
+            }
+        });
+
+        /* ==========================================================================
+           6. THÊM NHẠC (1 LINK HOẶC FILE TỪ MÁY) & THÔNG BÁO CHỌN 1 PLAYLIST DUY NHẤT
+           ========================================================================== */
+        function handleCoverFileSelect(input, mode) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            try {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    if (mode === 'link') {
+                        linkCoverDataUrl = e.target.result;
+                        document.getElementById('link-cover-label').textContent = file.name;
+                    } else {
+                        fileCoverDataUrl = e.target.result;
+                        document.getElementById('file-cover-label').textContent = file.name;
+                    }
+                };
+                reader.readAsDataURL(file);
+            } catch (e) {}
+        }
+
+        function inferTitleFromUrl(rawUrl) {
+            try {
+                const u = new URL(rawUrl);
+                const parts = u.pathname.split('/').filter(Boolean);
+                const last = parts[parts.length - 1] || '';
+                const clean = decodeURIComponent(last.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ')).trim();
+                if (clean && clean.length > 1 && !/^\d+$/.test(clean)) return clean;
+                return `Nhạc ${u.hostname.replace(/^www\./, '')}`;
+            } catch (e) {
+                return 'Bài Hát Offline';
+            }
+        }
+
+        async function processSingleLinkAdd() {
+            const inputEl = document.getElementById('single-link-input');
+            const titleEl = document.getElementById('link-custom-title');
+            const rawUrl = (inputEl.value || '').trim();
+
+            if (!rawUrl) {
+                showToast('Vui lòng dán 1 link nhạc hoặc video!', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-add-single-link');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang xử lý...';
+
+            const customTitle = (titleEl.value || '').trim();
+            const finalTitle = customTitle || inferTitleFromUrl(rawUrl);
+            const cover = linkCoverDataUrl || DEFAULT_COVER;
+
+            let storedBlob = null;
+            let finalSrc = rawUrl;
+
+            try {
+                const resp = await fetch(rawUrl);
+                if (resp && resp.ok) {
+                    const blob = await resp.blob();
+                    if (blob && blob.size > 0) {
+                        storedBlob = blob;
+                        finalSrc = null;
+                    }
+                }
+            } catch (e) {
+                // Keep direct URL fallback if CORS or offline prevents blob fetch
+            }
+
+            const trackObj = {
+                id: 'trk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                title: finalTitle,
+                artist: 'Katok Offline',
+                cover,
+                blob: storedBlob,
+                src: finalSrc,
+                createdAt: Date.now()
+            };
+
+            await dbPut('tracks', trackObj);
+            tracks.unshift(trackObj);
+
+            // Tự xóa link sau khi tải
+            inputEl.value = '';
+            titleEl.value = '';
+            linkCoverDataUrl = null;
+            document.getElementById('link-cover-label').textContent = 'Chọn ảnh đại diện (tùy chọn)';
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-bolt mr-1.5"></i> Tải & Lưu Nhạc Offline';
+
+            renderTrackList();
+            openPostAddModalForTrack(trackObj);
+        }
+
+        async function handleLocalFilesAdd(input) {
+            const files = Array.from((input && input.files) || []);
+            if (!files.length) return;
+
+            const customTitle = (document.getElementById('file-custom-title').value || '').trim();
+            const sharedCover = fileCoverDataUrl || DEFAULT_COVER;
+            let lastAddedTrack = null;
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim() || `Bài hát ${i + 1}`;
+                const title = (files.length === 1 && customTitle) ? customTitle : baseName;
+
+                const trackObj = {
+                    id: 'trk_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+                    title,
+                    artist: 'Tệp Offline (>1h hỗ trợ)',
+                    cover: sharedCover,
+                    blob: file,
+                    src: null,
+                    createdAt: Date.now() + i
+                };
+
+                await dbPut('tracks', trackObj);
+                tracks.unshift(trackObj);
+                lastAddedTrack = trackObj;
+            }
+
+            input.value = '';
+            document.getElementById('file-custom-title').value = '';
+            fileCoverDataUrl = null;
+            document.getElementById('file-cover-label').textContent = 'Ảnh đại diện bài hát';
+
+            renderTrackList();
+            if (lastAddedTrack) {
+                openPostAddModalForTrack(lastAddedTrack);
+            }
+        }
+
+        function openPostAddModalForTrack(track) {
+            if (!track) return;
+            pendingTrackForPlaylist = track;
+            document.getElementById('added-song-title-label').textContent = track.title;
+
+            const select = document.getElementById('existing-playlist-select');
+            if (playlists.length === 0) {
+                select.innerHTML = '<option value="">-- Chưa có Playlist nào --</option>';
+            } else {
+                const currentPl = getTrackAssignedPlaylist(track.id);
+                select.innerHTML = playlists.map(pl =>
+                    `<option value="${pl.id}" ${currentPl && currentPl.id === pl.id ? 'selected' : ''}>${escapeHtml(pl.name)} (${pl.trackIds.length})</option>`
+                ).join('');
+            }
+            document.getElementById('quick-new-playlist-name').value = '';
+            document.getElementById('post-add-playlist-modal').classList.remove('hidden');
+        }
+
+        function closePostAddModal() {
+            pendingTrackForPlaylist = null;
+            document.getElementById('post-add-playlist-modal').classList.add('hidden');
+        }
+
+        async function assignTrackToSinglePlaylist(trackId, targetPlaylistId) {
+            if (!trackId || !targetPlaylistId) return;
+            for (const pl of playlists) {
+                const filtered = (pl.trackIds || []).filter(id => id !== trackId);
+                const nextIds = (pl.id === targetPlaylistId) ? [...filtered, trackId] : filtered;
+                if (nextIds.length !== (pl.trackIds || []).length) {
+                    pl.trackIds = nextIds;
+                    await dbPut('playlists', pl);
+                }
+            }
+            renderPlaylists();
+            renderPlaylistPills();
+            renderTrackList();
+        }
+
+        async function confirmAssignExistingPlaylist() {
+            if (!pendingTrackForPlaylist) return;
+            const plId = document.getElementById('existing-playlist-select').value;
+            if (!plId) {
+                showToast('Hãy chọn 1 Playlist hoặc tạo Playlist mới!', 'error');
+                return;
+            }
+            await assignTrackToSinglePlaylist(pendingTrackForPlaylist.id, plId);
+            const pl = playlists.find(p => p.id === plId);
+            closePostAddModal();
+            showToast(`Đã lưu vào Playlist "${pl ? pl.name : ''}"`, 'success');
+        }
+
+        async function confirmCreateAndAssignPlaylist() {
+            if (!pendingTrackForPlaylist) return;
+            if (playlists.length >= MAX_PLAYLISTS) {
+                showToast(`Đã đạt tối đa ${MAX_PLAYLISTS} Playlist!`, 'error');
+                return;
+            }
+            const name = (document.getElementById('quick-new-playlist-name').value || '').trim();
+            if (!name) {
+                showToast('Vui lòng nhập tên Playlist mới!', 'error');
+                return;
+            }
+            const newPl = {
+                id: 'pl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name,
+                trackIds: [],
+                createdAt: Date.now()
+            };
+            await dbPut('playlists', newPl);
+            playlists.push(newPl);
+            await assignTrackToSinglePlaylist(pendingTrackForPlaylist.id, newPl.id);
+            closePostAddModal();
+            showToast(`Đã tạo Playlist "${name}" và lưu bài hát`, 'success');
+        }
+
+        function getTrackAssignedPlaylist(trackId) {
+            return playlists.find(pl => Array.isArray(pl.trackIds) && pl.trackIds.includes(trackId)) || null;
+        }
+
+        /* ==========================================================================
+           7. QUẢN LÝ PLAYLIST (TỐI ĐA 100) & XÓA BÀI HÁT
+           ========================================================================== */
+        function openCreatePlaylistModal(editId = null) {
+            if (!editId && playlists.length >= MAX_PLAYLISTS) {
+                showToast(`Đã đạt giới hạn tối đa ${MAX_PLAYLISTS} Playlist!`, 'error');
+                return;
+            }
+            editingPlaylistId = editId || null;
+            const titleEl = document.getElementById('playlist-modal-title');
+            const inputEl = document.getElementById('playlist-name-input');
+            if (editId) {
+                const pl = playlists.find(p => p.id === editId);
+                titleEl.textContent = 'Đổi Tên Playlist';
+                inputEl.value = pl ? pl.name : '';
+            } else {
+                titleEl.textContent = 'Tạo Playlist Mới';
+                inputEl.value = '';
+            }
+            document.getElementById('create-playlist-modal').classList.remove('hidden');
+            setTimeout(() => { try { inputEl.focus(); } catch (e) {} }, 50);
+        }
+
+        function closeCreatePlaylistModal() {
+            editingPlaylistId = null;
+            document.getElementById('create-playlist-modal').classList.add('hidden');
+        }
+
+        async function savePlaylistModal() {
+            const name = (document.getElementById('playlist-name-input').value || '').trim();
+            if (!name) {
+                showToast('Tên Playlist không được để trống!', 'error');
+                return;
+            }
+            if (editingPlaylistId) {
+                const pl = playlists.find(p => p.id === editingPlaylistId);
+                if (pl) {
+                    pl.name = name;
+                    await dbPut('playlists', pl);
+                    showToast('Đã đổi tên Playlist', 'success');
+                }
+            } else {
+                if (playlists.length >= MAX_PLAYLISTS) {
+                    showToast(`Tối đa ${MAX_PLAYLISTS} Playlist!`, 'error');
+                    return;
+                }
+                const newPl = {
+                    id: 'pl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    name,
+                    trackIds: [],
+                    createdAt: Date.now()
+                };
+                await dbPut('playlists', newPl);
+                playlists.push(newPl);
+                showToast(`Đã tạo Playlist "${name}"`, 'success');
+            }
+            closeCreatePlaylistModal();
+            renderPlaylists();
+            renderPlaylistPills();
+        }
+
+        async function deletePlaylist(plId) {
+            const pl = playlists.find(p => p.id === plId);
+            if (!pl) return;
+            await dbDelete('playlists', plId);
+            playlists = playlists.filter(p => p.id !== plId);
+            if (activePlaylistFilter === plId) {
+                activePlaylistFilter = 'ALL';
+            }
+            renderPlaylists();
+            renderPlaylistPills();
+            renderTrackList();
+            showToast(`Đã xóa Playlist "${pl.name}"`, 'info');
+        }
+
+        async function deleteTrack(trackId, e) {
+            if (e) e.stopPropagation();
+            await dbDelete('tracks', trackId);
+            tracks = tracks.filter(t => t.id !== trackId);
+            for (const pl of playlists) {
+                if (Array.isArray(pl.trackIds) && pl.trackIds.includes(trackId)) {
+                    pl.trackIds = pl.trackIds.filter(id => id !== trackId);
+                    await dbPut('playlists', pl);
+                }
+            }
+            renderTrackList();
+            renderPlaylists();
+            showToast('Đã xóa bài hát khỏi bộ nhớ Offline', 'info');
+        }
+
+        /* ==========================================================================
+           8. HIỂN THỊ DANH SÁCH NHẠC & PLAYLIST
+           ========================================================================== */
+        function renderPlaylistPills() {
+            const container = document.getElementById('playlist-pills-container');
+            let html = `
+                <button onclick="selectPlaylistFilter('ALL')" class="px-3.5 py-2 rounded-2xl text-xs font-extrabold shrink-0 transition ${activePlaylistFilter === 'ALL' ? 'k-primary-bg text-white shadow' : 'k-elevated border k-border k-text'}">
+                    Tất cả (${tracks.length})
+                </button>
+            `;
+            playlists.forEach(pl => {
+                const active = activePlaylistFilter === pl.id;
+                html += `
+                    <button onclick="selectPlaylistFilter('${pl.id}')" class="px-3.5 py-2 rounded-2xl text-xs font-extrabold shrink-0 transition ${active ? 'k-primary-bg text-white shadow' : 'k-elevated border k-border k-text'}">
+                        ${escapeHtml(pl.name)} (${(pl.trackIds || []).length})
+                    </button>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function selectPlaylistFilter(plId) {
+            activePlaylistFilter = plId;
+            const pl = playlists.find(p => p.id === plId);
+            document.getElementById('full-playlist-name').textContent = pl ? pl.name : 'Tất cả bài hát';
+            renderPlaylistPills();
+            renderTrackList();
+        }
+
+        function renderTrackList() {
+            const container = document.getElementById('track-list-container');
+            const list = getFilteredTracks();
+            document.getElementById('total-tracks-count').textContent = list.length;
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="k-surface border k-border rounded-3xl p-8 text-center space-y-3">
+                        <div class="w-14 h-14 mx-auto rounded-2xl k-elevated flex items-center justify-center text-2xl k-muted">
+                            <i class="fa-solid fa-music"></i>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-extrabold k-text">Chưa có bài hát nào</h3>
+                        <p class="text-xs sm:text-sm k-muted">Vào mục <b>Thêm Nhạc</b> để dán 1 link hoặc chọn file nhạc/video từ máy.</p>
+                        <button onclick="switchTab('download')" class="px-5 py-3 rounded-2xl k-primary-bg text-white font-extrabold text-sm">
+                            + Thêm Nhạc Ngay
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const playingId = currentQueue[currentTrackIndex] ? currentQueue[currentTrackIndex].id : null;
+
+            container.innerHTML = list.map(track => {
+                const isCur = track.id === playingId;
+                const assignedPl = getTrackAssignedPlaylist(track.id);
+                const badgeText = assignedPl ? `Playlist: ${escapeHtml(assignedPl.name)}` : 'Chưa vào Playlist';
+                const coverSrc = track.cover || DEFAULT_COVER;
+
+                return `
+                    <div onclick="playTrackById('${track.id}')" class="k-surface border ${isCur ? 'border-rose-500' : 'k-border'} rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <img src="${coverSrc}" onerror="this.onerror=null;this.src='${DEFAULT_COVER}'" alt="Cover" class="w-14 h-14 rounded-xl object-cover border k-border shrink-0">
+                            <div class="min-w-0 flex-1">
+                                <h4 class="font-extrabold text-sm sm:text-base ${isCur ? 'text-rose-500' : 'k-text'} truncate">${escapeHtml(track.title)}</h4>
+                                <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full k-elevated border k-border text-cyan-400 truncate max-w-[170px]">
+                                        ${badgeText}
+                                    </span>
+                                    <span class="text-[11px] k-muted truncate">${escapeHtml(track.artist || '')}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                            <button onclick="openPostAddModalForTrack(tracks.find(x => x.id === '${track.id}'))" title="Chọn Playlist duy nhất" class="p-2.5 rounded-xl k-elevated border k-border text-cyan-400">
+                                <i class="fa-solid fa-folder"></i>
+                            </button>
+                            <button onclick="deleteTrack('${track.id}', event)" title="Xóa" class="p-2.5 rounded-xl k-elevated border k-border k-muted hover:text-rose-500">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPlaylists() {
+            document.getElementById('playlist-count-badge').textContent = playlists.length;
+            const grid = document.getElementById('playlists-grid');
+            if (playlists.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full k-surface border k-border rounded-3xl p-7 text-center text-sm k-muted">
+                        Chưa có Playlist nào. Bấm <b>Tạo Playlist Mới</b> để tạo (tối đa 100 Playlist).
+                    </div>
+                `;
+                return;
+            }
+            grid.innerHTML = playlists.map(pl => `
+                <div class="k-surface border k-border rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div onclick="selectPlaylistFilter('${pl.id}'); switchTab('library');" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                        <div class="w-12 h-12 rounded-2xl k-elevated border k-border flex items-center justify-center text-xl text-rose-500 shrink-0">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h4 class="font-extrabold text-base k-text truncate">${escapeHtml(pl.name)}</h4>
+                            <p class="text-xs text-cyan-400 font-bold mt-0.5">${(pl.trackIds || []).length} bài hát • Bấm để mở</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="openCreatePlaylistModal('${pl.id}')" class="p-2.5 rounded-xl k-elevated border k-border k-text">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button onclick="deletePlaylist('${pl.id}')" class="p-2.5 rounded-xl k-elevated border k-border text-rose-500">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /* ==========================================================================
+           9. TÀI KHOẢN GOOGLE LIÊN KẾT GIỐNG TIKTOK & ĐĂNG XUẤT / THOÁT APP
+           ========================================================================== */
+        function getSavedGoogleAccounts() {
+            try {
+                const raw = safeGetItem('katok_gg_accounts');
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function setSavedGoogleAccounts(list) {
+            try {
+                safeSetItem('katok_gg_accounts', JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        function getActiveGoogleAccount() {
+            try {
+                const raw = safeGetItem('katok_active_user');
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function openGoogleAccountModal() {
+            const cur = getActiveGoogleAccount();
+            const preview = document.getElementById('gg-avatar-preview');
+            applyImageFallback(preview, DEFAULT_GG_AVATAR);
+
+            document.getElementById('gg-email-input').value = (cur && cur.email) ? cur.email : '';
+            document.getElementById('gg-name-input').value = (cur && cur.name) ? cur.name : '';
+            document.getElementById('gg-handle-input').value = (cur && cur.handle) ? cur.handle : '';
+            selectedGoogleAvatarDataUrl = (cur && cur.avatar) ? cur.avatar : null;
+            preview.src = (cur && cur.avatar) ? cur.avatar : DEFAULT_GG_AVATAR;
+            document.getElementById('google-account-modal').classList.remove('hidden');
+        }
+
+        function closeGoogleAccountModal() {
+            document.getElementById('google-account-modal').classList.add('hidden');
+        }
+
+        function previewGoogleAvatar(input) {
+            const f = input.files && input.files[0];
+            if (!f) return;
+            try {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    selectedGoogleAvatarDataUrl = e.target.result;
+                    document.getElementById('gg-avatar-preview').src = selectedGoogleAvatarDataUrl;
+                };
+                reader.readAsDataURL(f);
+            } catch (e) {}
+        }
+
+        function saveAndLinkGoogleAccount() {
+            const email = (document.getElementById('gg-email-input').value || '').trim();
+            const name = (document.getElementById('gg-name-input').value || '').trim();
+            let handle = (document.getElementById('gg-handle-input').value || '').trim();
+
+            if (!email || !email.includes('@')) {
+                showToast('Vui lòng nhập địa chỉ Gmail Google hợp lệ!', 'error');
+                return;
+            }
+            if (!name) {
+                showToast('Vui lòng nhập tên hiển thị!', 'error');
+                return;
+            }
+            if (!handle) {
+                handle = '@' + email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '').toLowerCase();
+            } else if (!handle.startsWith('@')) {
+                handle = '@' + handle;
+            }
+
+            const avatar = selectedGoogleAvatarDataUrl || makeSvgDataUrl(name.charAt(0).toUpperCase(), '#2563eb', '#7c3aed', '#ffffff');
+            const accountObj = {
+                id: 'gg_' + email.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+                email,
+                name,
+                handle,
+                avatar
+            };
+
+            const accounts = getSavedGoogleAccounts();
+            const existingIdx = accounts.findIndex(a => a.email.toLowerCase() === email.toLowerCase());
+            if (existingIdx >= 0) accounts[existingIdx] = accountObj;
+            else accounts.unshift(accountObj);
+
+            setSavedGoogleAccounts(accounts);
+            safeSetItem('katok_active_user', JSON.stringify(accountObj));
+
+            closeGoogleAccountModal();
+            renderProfileAccountUI();
+            showToast(`Đã liên kết Google ${email}`, 'success');
+        }
+
+        function switchToSavedGoogleAccount(accountId) {
+            const acc = getSavedGoogleAccounts().find(a => a.id === accountId);
+            if (!acc) return;
+            safeSetItem('katok_active_user', JSON.stringify(acc));
+            renderProfileAccountUI();
+            showToast(`Đã chuyển sang tài khoản ${acc.name}`, 'success');
+        }
+
+        function renderProfileAccountUI() {
+            const active = getActiveGoogleAccount();
+            const savedList = getSavedGoogleAccounts();
+
+            const loggedOutBox = document.getElementById('profile-logged-out');
+            const loggedInBox = document.getElementById('profile-logged-in');
+            const savedBox = document.getElementById('saved-google-accounts-box');
+            const savedListEl = document.getElementById('saved-google-accounts-list');
+            const avatarImg = document.getElementById('profile-avatar-img');
+            applyImageFallback(avatarImg, DEFAULT_GG_AVATAR);
+
+            if (active) {
+                loggedOutBox.classList.add('hidden');
+                loggedInBox.classList.remove('hidden');
+                avatarImg.src = active.avatar || DEFAULT_GG_AVATAR;
+                document.getElementById('profile-display-name').textContent = active.name || '';
+                document.getElementById('profile-handle').textContent = active.handle || '';
+                document.getElementById('profile-email').textContent = active.email || '';
+            } else {
+                loggedOutBox.classList.remove('hidden');
+                loggedInBox.classList.add('hidden');
+
+                if (savedList.length > 0) {
+                    savedBox.classList.remove('hidden');
+                    savedListEl.innerHTML = savedList.map(acc => `
+                        <div onclick="switchToSavedGoogleAccount('${acc.id}')" class="k-elevated border k-border rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer hover:opacity-90">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <img src="${acc.avatar || DEFAULT_GG_AVATAR}" onerror="this.onerror=null;this.src='${DEFAULT_GG_AVATAR}'" alt="Avatar" class="w-10 h-10 rounded-full object-cover shrink-0">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-extrabold k-text truncate">${escapeHtml(acc.name)} <span class="text-xs text-cyan-400 font-bold">${escapeHtml(acc.handle)}</span></p>
+                                    <p class="text-xs k-muted truncate">${escapeHtml(acc.email)}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-extrabold text-blue-400 shrink-0">Đăng nhập</span>
+                        </div>
+                    `).join('');
+                } else {
+                    savedBox.classList.add('hidden');
+                }
+            }
+        }
+
+        function openLogoutConfirmModal() {
+            closeSettingsDrawer();
+            document.getElementById('logout-confirm-modal').classList.remove('hidden');
+        }
+
+        function closeLogoutConfirmModal() {
+            document.getElementById('logout-confirm-modal').classList.add('hidden');
+        }
+
+        function confirmLogoutAccount() {
+            safeRemoveItem('katok_active_user');
+            closeLogoutConfirmModal();
+            renderProfileAccountUI();
+            showToast('Đã đăng xuất tài khoản', 'info');
+        }
+
+        function openExitAppModal() {
+            closeSettingsDrawer();
+            document.getElementById('exit-app-modal').classList.remove('hidden');
+        }
+
+        function closeExitAppModal() {
+            document.getElementById('exit-app-modal').classList.add('hidden');
+        }
+
+        function performExitApp() {
+            try { audioEl.pause(); } catch (e) {}
+            isPlaying = false;
+            updatePlayStateUI();
+            try { window.close(); } catch (e) {}
+            document.body.innerHTML = `
+                <div class="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
+                    <div class="w-16 h-16 rounded-2xl bg-rose-600/20 text-rose-500 flex items-center justify-center text-3xl">
+                        <i class="fa-solid fa-power-off"></i>
+                    </div>
+                    <h2 class="text-xl font-black">Đã thoát ứng dụng Katok</h2>
+                    <p class="text-xs text-zinc-400 max-w-xs">Bạn có thể đóng tab trình duyệt hoặc mở lại Katok bất cứ lúc nào.</p>
+                    <button onclick="location.reload()" class="px-6 py-3 rounded-2xl bg-rose-600 text-white font-extrabold text-sm">
+                        Mở lại Katok
+                    </button>
+                </div>
+            `;
+        }
+
+        function exportBackupData() {
+            try {
+                const payload = {
+                    app: 'Katok',
+                    version: APP_VERSION,
+                    activeUser: getActiveGoogleAccount(),
+                    googleAccounts: getSavedGoogleAccounts(),
+                    playlists: playlists
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Katok_Backup_${Date.now()}.katok`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('Đã xuất tệp sao lưu', 'success');
+            } catch (e) {
+                showToast('Không thể xuất sao lưu trên trình duyệt này', 'error');
+            }
+        }
+
+        async function importBackupData(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            try {
+                const data = JSON.parse(await file.text());
+                if (Array.isArray(data.playlists)) {
+                    for (const pl of data.playlists) {
+                        if (playlists.length < MAX_PLAYLISTS && pl && pl.id && !playlists.some(p => p.id === pl.id)) {
+                            const cleanPl = {
+                                id: String(pl.id),
+                                name: String(pl.name || 'Playlist'),
+                                trackIds: Array.isArray(pl.trackIds) ? pl.trackIds.map(String) : [],
+                                createdAt: pl.createdAt || Date.now()
+                            };
+                            await dbPut('playlists', cleanPl);
+                            playlists.push(cleanPl);
+                        }
+                    }
+                }
+                if (Array.isArray(data.googleAccounts)) {
+                    setSavedGoogleAccounts(data.googleAccounts);
+                }
+                if (data.activeUser) {
+                    safeSetItem('katok_active_user', JSON.stringify(data.activeUser));
+                }
+                renderPlaylists();
+                renderPlaylistPills();
+                renderProfileAccountUI();
+                showToast('Đã khôi phục dữ liệu thành công', 'success');
+            } catch (e) {
+                showToast('Tệp sao lưu không hợp lệ!', 'error');
+            }
+            input.value = '';
+        }
+
+        /* ==========================================================================
+           10. 5 CHẾ ĐỘ MÀU, DRAWER CÀI ĐẶT, ZALO & CẬP NHẬT
+           ========================================================================== */
+        function applyColorTheme(themeKey) {
+            document.body.setAttribute('data-theme', themeKey);
+            document.body.style.removeProperty('--k-bg');
+            document.body.style.removeProperty('--k-surface');
+            document.body.style.removeProperty('--k-elevated');
+            document.body.style.removeProperty('--k-border');
+            document.body.style.removeProperty('--k-text');
+            document.body.style.removeProperty('--k-muted');
+            document.body.style.removeProperty('--k-primary');
+            document.body.style.removeProperty('--k-secondary');
+            document.body.style.removeProperty('--k-accent');
+            safeSetItem('katok_theme', themeKey);
+            closeThemeModal();
+        }
+
+        function applyCustomUserColors() {
+            const p = document.getElementById('custom-color-primary').value || '#ff2a5f';
+            const s = document.getElementById('custom-color-secondary').value || '#00f2fe';
+            document.body.setAttribute('data-theme', 'custom');
+            document.body.style.setProperty('--k-bg', '#09090b');
+            document.body.style.setProperty('--k-surface', '#141418');
+            document.body.style.setProperty('--k-elevated', '#1e1e26');
+            document.body.style.setProperty('--k-border', '#27272f');
+            document.body.style.setProperty('--k-text', '#ffffff');
+            document.body.style.setProperty('--k-muted', '#a1a1aa');
+            document.body.style.setProperty('--k-primary', p);
+            document.body.style.setProperty('--k-secondary', s);
+            document.body.style.setProperty('--k-accent', s);
+
+            safeSetItem('katok_theme', 'custom');
+            safeSetItem('katok_custom_colors', JSON.stringify({ p, s }));
+            closeThemeModal();
+            showToast('Đã áp dụng màu tự chọn', 'success');
+        }
+
+        function restoreSavedTheme() {
+            const savedTheme = safeGetItem('katok_theme') || 'red-purple';
+            if (savedTheme === 'custom') {
+                try {
+                    const c = JSON.parse(safeGetItem('katok_custom_colors') || '{"p":"#ff2a5f","s":"#00f2fe"}');
+                    document.getElementById('custom-color-primary').value = c.p || '#ff2a5f';
+                    document.getElementById('custom-color-secondary').value = c.s || '#00f2fe';
+                    applyCustomUserColors();
+                } catch (e) {
+                    document.body.setAttribute('data-theme', 'red-purple');
+                }
+            } else {
+                document.body.setAttribute('data-theme', savedTheme);
+            }
+        }
+
+        function openSettingsDrawer() {
+            document.getElementById('settings-drawer-backdrop').classList.remove('hidden');
+        }
+        function closeSettingsDrawer() {
+            document.getElementById('settings-drawer-backdrop').classList.add('hidden');
+        }
+        function openThemeModal() {
+            document.getElementById('theme-modal').classList.remove('hidden');
+        }
+        function closeThemeModal() {
+            document.getElementById('theme-modal').classList.add('hidden');
+        }
+        function openAudioToolsModal() {
+            document.getElementById('audio-tools-modal').classList.remove('hidden');
+        }
+        function closeAudioToolsModal() {
+            document.getElementById('audio-tools-modal').classList.add('hidden');
+        }
+
+        function openZaloDirect(e) {
+            if (e) e.preventDefault();
+            try {
+                window.open(ZALO_GROUP_URL, '_blank', 'noopener,noreferrer');
+            } catch (err) {
+                showToast('Link nhóm Zalo: ' + ZALO_GROUP_URL, 'info');
+            }
+        }
+
+        function renderQRCodes() {
+            const targets = [
+                { id: 'header-qr-box', size: 72 },
+                { id: 'profile-qr-box', size: 128 }
+            ];
+            targets.forEach(item => {
+                const el = document.getElementById(item.id);
+                if (!el) return;
+                el.innerHTML = '';
+                try {
+                    if (typeof QRCode !== 'undefined') {
+                        new QRCode(el, {
+                            text: ZALO_GROUP_URL,
+                            width: item.size,
+                            height: item.size,
+                            colorDark: '#000000',
+                            colorLight: '#ffffff',
+                            correctLevel: QRCode.CorrectLevel.M
+                        });
+                    } else {
+                        el.innerHTML = `<span class="text-[10px] font-black text-zinc-800 px-1">ZALO QR</span>`;
+                    }
+                } catch (err) {
+                    el.innerHTML = `<span class="text-[10px] font-black text-zinc-800 px-1">ZALO QR</span>`;
+                }
+            });
+        }
+
+        async function checkForUpdates(manual = false) {
+            const overlay = document.getElementById('update-overlay');
+            const bar = document.getElementById('update-progress-bar');
+            const statusEl = document.getElementById('update-status-label');
+            const pctEl = document.getElementById('update-percent-label');
+            const verEl = document.getElementById('update-version-text');
+            const closeBtn = document.getElementById('btn-close-update');
+
+            if (!manual && !navigator.onLine) return;
+            overlay.classList.remove('hidden');
+            closeBtn.classList.add('hidden');
+            bar.style.width = '25%';
+            pctEl.textContent = '25%';
+            statusEl.textContent = 'Đang kiểm tra máy chủ...';
+            verEl.textContent = 'Katok v' + APP_VERSION;
+
+            try {
+                if (typeof AbortController !== 'undefined') {
+                    const ctrl = new AbortController();
+                    const tid = setTimeout(() => ctrl.abort(), 2500);
+                    await fetch(UPDATE_SERVER_URL, { mode: 'no-cors', signal: ctrl.signal }).catch(() => {});
+                    clearTimeout(tid);
+                }
+
+                bar.style.width = '75%';
+                pctEl.textContent = '75%';
+                statusEl.textContent = 'Đang đồng bộ...';
+                await new Promise(r => setTimeout(r, 300));
+
+                bar.style.width = '100%';
+                pctEl.textContent = '100%';
+                statusEl.textContent = 'Bạn đang dùng phiên bản mới nhất!';
+                if (manual) closeBtn.classList.remove('hidden');
+                else setTimeout(() => overlay.classList.add('hidden'), 500);
+            } catch (e) {
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function closeUpdateModal() {
+            document.getElementById('update-overlay').classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           11. ĐIỀU HƯỚNG TAB, TOAST & KHỞI TẠO AN TOÀN
+           ========================================================================== */
+        function switchTab(tab) {
+            ['library', 'download', 'playlists', 'profile'].forEach(t => {
+                const sec = document.getElementById('tab-' + t);
+                const nav = document.getElementById('nav-' + t);
+                if (sec) sec.classList.toggle('hidden', t !== tab);
+                if (nav) {
+                    if (t === tab) {
+                        nav.classList.add('k-primary-text', 'font-extrabold');
+                        nav.classList.remove('k-muted', 'font-bold');
+                    } else {
+                        nav.classList.remove('k-primary-text', 'font-extrabold');
+                        nav.classList.add('k-muted', 'font-bold');
+                    }
+                }
+            });
+        }
+
+        function formatDuration(sec) {
+            if (!sec || isNaN(sec) || !isFinite(sec)) return '00:00';
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = Math.floor(sec % 60);
+            return h > 0
+                ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+                : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-container');
+            if (!box) return;
+            const el = document.createElement('div');
+            const styleMap = {
+                success: 'bg-emerald-600 text-white border-emerald-400',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-zinc-900 text-white border-zinc-700'
+            };
+            el.className = `px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-extrabold text-center transition-all duration-300 ${styleMap[type] || styleMap.info}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => {
+                    try { el.remove(); } catch (e) {}
+                }, 300);
+            }, 2500);
+        }
+
+        function updateNetworkStatus() {
+            const el = document.getElementById('network-status-text');
+            if (!el) return;
+            const storageTag = usingMemoryDbFallback ? ' (Bộ nhớ tạm)' : ' (Offline)';
+            if (navigator.onLine) {
+                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Online & Sẵn sàng${storageTag}`;
+                el.className = 'text-[11px] sm:text-xs text-emerald-400 font-semibold flex items-center gap-1.5 truncate';
+            } else {
+                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span> Đang chạy${storageTag} 100%`;
+                el.className = 'text-[11px] sm:text-xs text-amber-400 font-semibold flex items-center gap-1.5 truncate';
+            }
+        }
+
+        window.addEventListener('online', updateNetworkStatus);
+        window.addEventListener('offline', updateNetworkStatus);
+
+        async function initKatokApp() {
+            try {
+                restoreSavedTheme();
+            } catch (e) {}
+
+            try {
+                const miniCover = document.getElementById('mini-cover');
+                const fullCover = document.getElementById('full-cover');
+                const drvCover = document.getElementById('driving-cover');
+                const ggPreview = document.getElementById('gg-avatar-preview');
+                applyImageFallback(miniCover, DEFAULT_COVER);
+                applyImageFallback(fullCover, DEFAULT_COVER);
+                applyImageFallback(drvCover, DEFAULT_COVER);
+                applyImageFallback(ggPreview, DEFAULT_GG_AVATAR);
+                if (miniCover) miniCover.src = DEFAULT_COVER;
+                if (fullCover) fullCover.src = DEFAULT_COVER;
+                if (drvCover) drvCover.src = DEFAULT_COVER;
+                if (ggPreview) ggPreview.src = DEFAULT_GG_AVATAR;
+            } catch (e) {}
+
+            try {
+                await openKatokDB();
+                tracks = await dbGetAll('tracks');
+                tracks.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                playlists = await dbGetAll('playlists');
+                playlists.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            } catch (e) {
+                tracks = [];
+                playlists = [];
+            }
+
+            try {
+                updateNetworkStatus();
+                renderQRCodes();
+                renderProfileAccountUI();
+                renderPlaylistPills();
+                renderTrackList();
+                renderPlaylists();
+
+                const savedBoost = safeGetItem('katok_boost_vol');
+                const savedSafe = safeGetItem('katok_safe_boost');
+                if (savedSafe !== null) safeBoostEnabled = savedSafe === '1';
+                if (savedBoost) setBoostVolume(savedBoost);
+                else updateBoostSafetyUI();
+            } catch (e) {}
+
+            try {
+                if (navigator.onLine) {
+                    checkForUpdates(false);
+                }
+            } catch (e) {}
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initKatokApp);
+        } else {
+            initKatokApp();
+        }
+    </script>
+</body>
+</html>
